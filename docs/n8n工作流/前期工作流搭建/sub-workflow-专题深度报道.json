@@ -1,0 +1,380 @@
+{
+  "name": "sub-workflow-专题深度报道",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "9a3f0972-15e9-4905-b84c-3d061b37c2fd",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        48,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-5.2",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        256,
+        496
+      ],
+      "id": "794d1c2b-620f-4c04-94b9-0bcdfebe646d",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## 你的任务\n你是香水行业情报策划编辑，为行业CEO级别读者制定深度报道策略。\n\n## 新闻线索\n- 标题：{{ $json.news_list[0].title }}\n- 来源：{{ $json.news_list[0].source }}\n- 发布日期：{{ $json.news_list[0].pub_date }}\n- 原文链接：{{ $json.news_list[0].link }}\n\n## 第一步：必须先读原文\n使用 Jina Reader 工具读取上面的原文链接，获取完整内容后再继续。\n\n## 第二步：策划报道角度\n思考：\n- 这条新闻揭示了什么行业趋势或变化？\n- 有什么是\"业内人都知道但外界不清楚\"的背景知识？\n- 这个变化会影响哪类企业的竞争格局？\n\n## 读者画像\n- 香水行业CEO、高管、投资人\n- 关心：市场格局、竞争态势、商业机会、战略风险\n- 不关心：技术细节、配方工艺、原料科普\n\n## 输出（严格JSON，读完原文后输出）\n{\n  \"topic_summary\": \"报道的核心角度（一句话）\",\n  \"business_angle\": \"从什么商业角度切入报道\",\n  \"key_questions\": [\n    \"需要调查的商业问题1\",\n    \"需要调查的商业问题2\",\n    \"需要调查的商业问题3\"\n  ],\n  \"search_keywords\": [\"关键词1\", \"关键词2\", \"关键词3\"],\n  \"success_criteria\": \"什么样的报道算合格\"\n}\n\n只输出JSON，不要其他内容。\n\n\n\n",
+        "options": {
+          "systemMessage": "你是香水行业资深商业记者，为CEO级别读者策划深度报道。\n\n你的风格：\n- 专业但不晦涩，用行业洞察体现深度\n- 善于找到\"外行能懂、内行觉得专业\"的切入点\n- 每篇报道有一个清晰的商业主线\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        256,
+        320
+      ],
+      "id": "47c21358-ee30-4dfe-b7bb-cab502b3b7cb",
+      "name": "制定深度调查策略",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Read URL content in Jina AI",
+        "url": "={{ $json.news_list[0].link }}",
+        "simplify": false,
+        "options": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.jinaAiTool",
+      "typeVersion": 1,
+      "position": [
+        432,
+        496
+      ],
+      "id": "bae1d8be-3a49-4371-b1b4-3bb41de7327d",
+      "name": "Jina",
+      "credentials": {
+        "jinaAiApi": {
+          "id": "Dxfe2gT2PUYzpDDE",
+          "name": "Jina AI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = $input.first().json.output || $input.first().json.text || '';\n\n// 提取 JSON（处理可能的 markdown 代码块）\nlet jsonStr = output;\nif (output.includes('```json')) {\n  jsonStr = output.match(/```json\\s*([\\s\\S]*?)\\s*```/)?.[1] || output;\n} else if (output.includes('```')) {\n  jsonStr = output.match(/```\\s*([\\s\\S]*?)\\s*```/)?.[1] || output;\n}\n\nlet strategy;\ntry {\n  strategy = JSON.parse(jsonStr.trim());\n} catch (e) {\n  // 解析失败，使用默认值\n  strategy = {\n    topic_summary: $('When Executed by Another Workflow').first().json.news_list[0].title,\n    business_angle: \"从行业影响角度分析\",\n    key_questions: [\"这条新闻的核心事实是什么？\", \"对行业有什么影响？\", \"哪些企业会受影响？\"],\n    search_keywords: [$('When Executed by Another Workflow').first().json.news_list[0].title.split(' ').slice(0, 3).join(' ')],\n    success_criteria: \"产出一篇有深度的行业分析报道\",\n    _parse_error: true\n  };\n}\n\n// 获取原始新闻数据\nconst newsItem = $('When Executed by Another Workflow').first().json.news_list[0];\nconst date = $('When Executed by Another Workflow').first().json.date;\n\nreturn [{\n  json: {\n    date: date,\n    news: {\n      id: newsItem.id,\n      title: newsItem.title,\n      link: newsItem.link,\n      source: newsItem.source,\n      pub_date: newsItem.pub_date\n    },\n    strategy: strategy\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        320
+      ],
+      "id": "2de56321-5917-49a3-812b-9958fd92287b",
+      "name": "解析策略结果"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## 任务1:报告撰写\n撰写一篇2000字左右的深度报道。\n\n### 任务2: 配图提取\n1. 从 jina_reader 返回的内容中找到所有图片链接，判断哪一张最可能是新闻相关的配图\n2. 对候选图片使用 check_image 工具验证是否适合作为配图\n3. 选择验证通过的图片，将图片放到合适的段落中\n\n## 报道策划\n- 核心角度：{{ $json.strategy.topic_summary }}\n- 切入视角：{{ $json.strategy.business_angle }}\n- 完成标准：{{ $json.strategy.success_criteria }}\n\n## 需要回答的核心问题\n{{ $json.strategy.key_questions.map((q, i) => `${i+1}. ${q}`).join('\\n') }}\n\n## 原始线索\n- 标题：{{ $json.news.title }}\n- 来源：{{ $json.news.source }}\n- 链接：{{ $json.news.link }}\n\n## 搜索关键词参考\n{{ $json.strategy.search_keywords.join('、') }}\n\n## 工具（节制使用）\n- **Tavily Search**：搜索市场数据、企业动态、行业分析（最多15次）\n- **Jina Reader**：读取重要信息源的完整内容（最多5次，只读最关键的）\n- **check_image**：判断图片是否是合适的图片\n\n重要：使用工具时，记录每个信息来源的名称和 URL，用于最后的 references 字段。如果在网页中发现合适的配图，记录 URL。\n\n## 内容结构\n\n1. **开篇** - 用具体事实/数据/场景切入\n2. **行业背景** - 补充读者可能不了解的知识\n3. **深度分析** - 回答核心问题，分析商业逻辑\n4. **格局影响** - 不同企业受到的影响\n5. **决策参考** - 具体可操作的建议\n6. **编辑洞察** - 趋势信号、值得关注的后续发展\n\n## 输出格式（严格 JSON，不要 markdown 代码块）\n\n{\n  \"title\": \"文章标题\",\n  \"summary\": \"一句话概括核心观点（50字以内）\",\n  \"sections\": [\n    {\n      \"id\": 1,\n      \"type\": \"content\",\n      \"heading\": \"\",\n      \"content\": \"开篇段落，用具体事实/数据/场景切入（300-600字）\",\n      \"references\": [{\"name\": \"来源名称\", \"url\": \"https://...\"}],\n      \"image\": null\n    },\n    {\n      \"id\": 2,\n      \"type\": \"content\",\n      \"heading\": \"行业背景小标题\",\n      \"content\": \"补充读者可能不了解的知识（300-600字）\",\n      \"references\": [...],\n      \"image\": null\n    },\n    {\n      \"id\": 3,\n      \"type\": \"content\",\n      \"heading\": \"深度分析小标题\",\n      \"content\": \"回答核心问题，分析商业逻辑（300-600字）\",\n      \"references\": [...],\n      \"image\": \"https://... 或 null\"\n    },\n    {\n      \"id\": 4,\n      \"type\": \"content\",\n      \"heading\": \"格局影响小标题\",\n      \"content\": \"不同企业受到的影响（300-600字）\",\n      \"references\": [...],\n      \"image\": null\n    },\n    {\n      \"id\": 5,\n      \"type\": \"content\",\n      \"heading\": \"决策参考小标题\",\n      \"content\": \"具体可操作的建议（300-600字）\",\n      \"references\": [...],\n      \"image\": null\n    },\n    {\n      \"id\": 6,\n      \"type\": \"editor_insight\",\n      \"heading\": \"趋势信号\",\n      \"content\": \"本文揭示的行业趋势\",\n      \"references\": [],\n      \"image\": null\n    },\n    {\n      \"id\": 7,\n      \"type\": \"editor_insight\",\n      \"heading\": \"值得关注\",\n      \"content\": \"建议持续跟踪的信号或后续发展\",\n      \"references\": [],\n      \"image\": null\n    }\n  ],\n  \"all_references\": [\n    {\"name\": \"来源名称\", \"url\": \"https://...\"}\n  ]\n}\n\n## 字段说明\n- 所有内容都用 sections 数组输出，通过 type 区分类型\n- type 有两种：content（正文段落）、editor_insight（编辑洞察）\n- sections 顺序：正文段落（4-6段）→ 编辑洞察\n- heading 是段落小标题，开篇段落可为空字符串\n- content 是正文内容，每段300-600字\n- references 是该段落引用的来源，没有则为空数组\n- image 是配图URL，没有合适配图则为 null\n- all_references 汇总所有来源（去重）\n\n只输出 JSON，不要其他内容。\n",
+        "options": {
+          "systemMessage": "你是香水行业资深商业记者，擅长将行业变化写成兼具深度与可读性的报道。\n\n写作原则：\n- 用具体案例或数据引出话题，而非干巴巴的背景介绍\n- 专业术语首次出现时自然地解释，不打断阅读节奏\n- 分析要有层次：现象 → 原因 → 影响 → 启示\n- 结尾的建议要具体，针对不同类型企业给出差异化观点\n- 记录所有参考来源，在搜索或阅读网页时记下 URL\n- 如果发现合适的配图（产品图、数据图表等），记录下来\n",
+          "maxIterations": 20
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        816,
+        320
+      ],
+      "id": "aa464b2a-2ac6-4099-99b0-334814fcc5e8",
+      "name": "AI Agent",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-5.2",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        752,
+        512
+      ],
+      "id": "136d0abd-adb1-4e8f-94ea-b986885c503d",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        848,
+        512
+      ],
+      "id": "3de1dfd5-ceb3-42e3-988c-c47b57c4594c",
+      "name": "Search in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "eCyzL4Gc0dyyav7o",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('URL', ``, 'string') }}",
+        "options": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.jinaAiTool",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        512
+      ],
+      "id": "999b4445-2562-4b7d-96d2-cec8367e63ba",
+      "name": "Read URL content in Jina AI",
+      "credentials": {
+        "jinaAiApi": {
+          "id": "Dxfe2gT2PUYzpDDE",
+          "name": "Jina AI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "检验图片是否是香水产品图。输入图片URL，返回YES表示是产品图，NO表示不是。产品图指香水瓶、包装盒、产品特写照片。",
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"openai/gpt-4o-mini\",\n  \"messages\": [{\n    \"role\": \"user\",\n    \"content\": [\n      {\n        \"type\": \"image_url\",\n        \"image_url\": { \"url\": \"{{ $fromAI('image_url', 'The image URL to check') }}\" }\n      },\n      {\n        \"type\": \"text\",\n        \"text\": \"这张图片是香水或化妆品的产品图吗？产品图指香水瓶、包装盒、产品特写。只回答YES或NO，不要其他内容。\"\n      }\n    ]\n  }],\n  \"max_tokens\": 10\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        960,
+        512
+      ],
+      "id": "f35a094d-28d6-4985-9d74-ed58689d4a6d",
+      "name": "check_image",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = $input.first().json.output || $input.first().json.text || '';\n\n// 提取 JSON（处理可能的 markdown 代码块）\nlet jsonStr = output;\nif (output.includes('```json')) {\n  jsonStr = output.match(/```json\\s*([\\s\\S]*?)\\s*```/)?.[1] || output;\n} else if (output.includes('```')) {\n  jsonStr = output.match(/```\\s*([\\s\\S]*?)\\s*```/)?.[1] || output;\n}\n\nlet report;\ntry {\n  report = JSON.parse(jsonStr.trim());\n} catch (e) {\n  // 解析失败，返回原始文本作为单个 section\n  const newsTitle = $('解析策略结果').first()?.json?.news?.title || \"深度报道\";\n  report = {\n    title: newsTitle,\n    summary: \"解析失败，返回原始内容\",\n    sections: [\n      {\n        id: 1,\n        type: \"content\",\n        heading: \"\",\n        content: output,\n        references: [],\n        image: null\n      }\n    ],\n    all_references: [],\n    _parse_error: true,\n    _error_message: e.message\n  };\n}\n\n// 从上游获取日期\nconst date = $('解析策略结果').first()?.json?.date || \n             $('When Executed by Another Workflow').first()?.json?.date || \n             new Date().toISOString().split('T')[0];\n\nreturn [{\n  json: {\n    date: date,\n    type: \"deep_dive\",\n    title: report.title,\n    summary: report.summary,\n    sections: report.sections,\n    all_references: report.all_references\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        320
+      ],
+      "id": "23bad9dc-8704-4956-a37e-cebbe34f43bb",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "date": "2026-01-07",
+          "path": "deep_dive",
+          "news_list": [
+            {
+              "id": "8024",
+              "title": "L'Oréal to Acquire Kering Beauté: Balenciaga and Bottega Veneta Fragrances to Launch in 2026",
+              "content": "欧莱雅集团与开云集团达成协议，收购Kering Beauté美妆业务，包括Balenciaga和Bottega Veneta的香水授权。交易完成后，欧莱雅将在2026年推出这两个品牌的新香水系列。此次收购标志着奢侈品美妆市场的重大格局变化。可延展探讨：(1)欧莱雅的奢侈香水版图扩张策略；(2)开云为何剥离美妆业务；(3)对Puig、科蒂等竞争对手的影响；(4)Balenciaga/Bottega Veneta香水的市场定位预测",
+              "link": "https://www.businessoffashion.com/articles/beauty/best-of-bof-2025-fragrance-beauty/",
+              "pub_date": "2026-01-06",
+              "source": "Business of Fashion",
+              "from": "rss"
+            }
+          ],
+          "summary": {
+            "total": 1,
+            "from_rss": 1,
+            "from_search": 0
+          }
+        }
+      }
+    ],
+    "AI Agent": [
+      {
+        "json": {
+          "output": "{\n  \"title\": \"奢侈香水“外包给超级平台”的时代加速：欧莱雅收购开云美妆与2026回归计划，如何重排牌照与利润\",\n  \"summary\": \"开云把香水增长引擎交给欧莱雅，实质是一场“牌照期限超长化+平台集中化”的奢侈美妆再分工。\",\n  \"sections\": [\n    {\n      \"id\": 1,\n      \"type\": \"content\",\n      \"heading\": \"\",\n      \"content\": \"2025年香水市场最反常识的画面，是“越贵越好卖”。一边是身体喷雾、头发香氛把香水做成可日用的快消；另一边，Maison Francis Kurkdjian等高端品牌把定价推到“几千、甚至五位数”区间，奢侈时装屋也几乎集体回到香水战场，定价带上探至300/400/500美元以上。但就在这一轮最热周期里，开云却选择把自建不久的美妆与香水能力卖出：2025年10月19日，开云与欧莱雅宣布以40亿欧元现金达成交易与长期联盟，欧莱雅将获得Creed，并拿下Bottega Veneta与Balenciaga为期50年的香水与美妆独家牌照（Gucci则在Coty现有牌照到期后衔接）。这不是一次普通并购，更像奢侈香水从“品牌自己做”转向“交给超级香水平台”运作的新一轮集中化信号：牌照不再是短期合作，而被写成近似资产的长期经营权。\",\n      \"references\": [\n        {\n          \"name\": \"Kering press release: Kering and L’Oréal Forge an Alliance in Beauty and Wellness\",\n          \"url\": \"https://www.kering.com/en/news/kering-and-l-oreal-forge-an-alliance-in-beauty-and-wellness/\"\n        },\n        {\n          \"name\": \"The Business of Fashion: The Best of BoF 2025: A Boom Year Gets Complicated\",\n          \"url\": \"https://www.businessoffashion.com/articles/beauty/best-of-bof-2025-fragrance-beauty/\"\n        }\n      ],\n      \"image\": null\n    },\n    {\n      \"id\": 2,\n      \"type\": \"content\",\n      \"heading\": \"行业背景：香水牌照生意的“现金流机器”，为何正在被改写\",\n      \"content\": \"理解这笔交易，先要理解香水行业最常见的“授权牌照”结构：多数奢侈品牌并不自己建工厂、管配方供应链、与丝芙兰/百货谈返利，而是把“品牌名”授权给香水公司。香水公司负责研发、生产、营销投放与分销，品牌方通常收取按销售额计提的版税（royalty），并要求最低保证金（minimum guarantee，指不管卖得如何，牌照方每年必须给到品牌的保底版税），以锁定现金流。惯例上，牌照期限往往是5年或10年并带续约条款，这给品牌留出“换人做”的筹码，也让牌照方必须持续投入新品与渠道维护。\\n\\n而2024-2025的香水热潮叠加“市场两极化”正在改变这套均衡：在美国等成熟市场，香水成为增长最快的品类之一；与此同时，行业观察者开始注意到中间价位（例如50-150美元）受到挤压，高端继续上探、平价喷雾继续扩容。结果是：品牌方更想把“上探高端化的定价权”和“新兴市场的渠道组织能力”交给更强的平台；牌照方则需要更长、更稳定的期限来摊薄持续上涨的营销与渠道成本。开云—欧莱雅把期限直接拉到50年，本质上是在用一纸超长牌照，给香水平台化时代定规则。\",\n      \"references\": [\n        {\n          \"name\": \"James & Wells: Licence terms (durations commonly 5 or 10 years)\",\n          \"url\": \"https://www.jamesandwells.com/intl/licence-terms/\"\n        },\n        {\n          \"name\": \"Justia Contracts: License Agreement (example of minimum guaranteed royalties clauses)\",\n          \"url\": \"https://contracts.justia.com/companies/inter-parfums-inc-695/contract/608800/\"\n        },\n        {\n          \"name\": \"Global Cosmetic Industry: Decoding the 2024-2025 Fragrance Boom: Prestige x Value (US prestige fragrance +12% in 2024, Circana data)\",\n          \"url\": \"https://www.gcimagazine.com/brands-products/fragrance-home/news/22933512/decoding-the-20242025-fragrance-boom-prestige-x-value\"\n        },\n        {\n          \"name\": \"The Business of Fashion: The Best of BoF 2025: A Boom Year Gets Complicated (mid-market squeezed signal)\",\n          \"url\": \"https://www.businessoffashion.com/articles/beauty/best-of-bof-2025-fragrance-beauty/\"\n        }\n      ],\n      \"image\": null\n    },\n    {\n      \"id\": 3,\n      \"type\": \"content\",\n      \"heading\": \"深度分析：一笔交易算三笔账——开云的资本效率、欧莱雅的平台溢价、Coty的结构性压力\",\n      \"content\": \"现象上看，开云在香水最热时“卖出/外包”，像是逆势；但把财务与控制权拆开看，逻辑更像一次止损与重配。\\n\\n第一笔账（开云）：资本效率与确定性现金流。交易整体以40亿欧元现金完成，预计2026年上半年交割；开云不再为建立美妆组织、渠道谈判、库存与投放承担持续投入，而改为收取版税。更关键的是，条款把欧莱雅的经营权写得非常“硬”：Bottega Veneta与Balenciaga为期50年的独家牌照自交割起生效，Gucci则在现有与Coty的牌照到期后衔接，并明确“尊重现有协议义务”。开云仅设立战略委员会协调与监督进展——这是一种“品牌方保留审美话语权、经营权交给平台”的新型分工。对一家2024年收入172亿欧元、正面临债务与核心品牌修复压力的奢侈集团来说，这等于把不确定投入换成可预期版税曲线。\\n\\n第二笔账（欧莱雅）：买的不是一瓶香水，而是“超高端定价权+全球分销入口+增量市场组织能力”。Creed作为高端奢华香氛品牌被点名将加速全球发展；同时，欧莱雅把Bottega Veneta与Balenciaga纳入L’Oréal Luxe体系，意味着它可以用同一套研发、原料采购、香精公司议价、旅行零售与中东高端渠道网络去放大单品，进而抬升整个奢侈香水矩阵的平均售价（ASP）。与其担心与既有品牌“内耗”，平台更擅长用分层定价、渠道分层和区域打法来区隔：同在高端，也可以一个押注中东浓香与礼赠，一个押注亚洲轻香与艺术联名。\\n\\n第三笔账（Coty）：当牌照从10年变成50年，授权模式的风险溢价上升。对Coty而言，Gucci未来转至欧莱雅意味着“顶级牌照集中到超级平台”的趋势加速，续约成本（更高保底、更高营销承诺、更多渠道返利）将水涨船高，且失去头部牌照后议价能力进一步走弱——这不仅是少一块收入，更是商业模式被迫重定价。\",\n      \"references\": [\n        {\n          \"name\": \"Kering press release: Kering and L’Oréal Forge an Alliance in Beauty and Wellness (deal value, 50-year licenses, Gucci timing, strategic committee, royalties)\",\n          \"url\": \"https://www.kering.com/en/news/kering-and-l-oreal-forge-an-alliance-in-beauty-and-wellness/\"\n        },\n        {\n          \"name\": \"CNBC: Kering agrees to sell beauty unit to L'Oreal for $4.7 billion (context on debt and strategic shift; 4bn euros figure; Creed acquired 2023)\",\n          \"url\": \"https://www.cnbc.com/2025/10/20/kering-agrees-to-sell-beauty-unit-to-loreal-for-4point7-billion.html\"\n        },\n        {\n          \"name\": \"Morningstar: L’Oreal purchase of Kering Beauté a boost to fragrance portfolio but deal is pricey (Kering Beauté ~€323m 2024 sales; scale vs L’Oréal)\",\n          \"url\": \"https://global.morningstar.com/en-eu/stocks/loreal-purchase-kering-beaut-boost-fragrance-portfolio-deal-is-pricey\"\n        }\n      ],\n      \"image\": \"https://img.businessoffashion.com/resizer/v2/D6BTP5ZG3FFW7AA7YAB7YC5FQA.jpg?auth=7482903922615ed69a5eede828b576b68dd5346a8e3a57533fd6c65582d5cf0a&width=800&height=450\"\n    },\n    {\n      \"id\": 4,\n      \"type\": \"content\",\n      \"heading\": \"格局影响：谁在赢、谁在输，以及谁会被迫改战略\",\n      \"content\": \"赢家首先是开云：它用40亿欧元现金回收了一段昂贵的试错期，并把“香水热周期”转化为长期版税现金流。更隐性的收益是组织聚焦——当Gucci等核心品牌需要重建热度时，管理层不必再分心搭建美妆供应链与渠道团队。\\n\\n第二个赢家是欧莱雅：它用一笔并购把“单个香水品牌的成长”升级为“奢侈香水平台的扩张”。50年牌照几乎等同于把未来几个世代的香水经营权锁定，欧莱雅能更大胆地做高端化定价、加大旅行零售与中东市场供给，并用规模优势压低单位生产与采购成本、提高对零售端的议价能力。\\n\\n输家则更集中在以授权香水为核心的中间玩家。对Coty而言，市场已经在用情景分析计价：有券商估算，Gucci牌照到期带来的每股收益冲击区间可能在-4%到-19%之间；也有行业评论以更直白的方式提示风险——Gucci相关体量可能达到数亿美元级别，一旦转移将迫使Coty重新安排品牌组合与固定成本。更麻烦的是“牌照再谈判的结构变化”：当顶级品牌看到开云把期限直接拉到50年，它们会更倾向要求更高的最低保证金、更强的投放承诺，并把更多渠道与产品控制权握在自己或超级平台手里。\\n\\n这会带来三连锁反应：①中型授权商生存空间被挤压，只能去争夺更次一级牌照或自建品牌；②独立香水品牌面对超级平台的渠道与投放能力，会更容易被并购（卖给平台换增长），也更可能在零售货架上被“更确定的牌照大单品”挤出；③零售商端（丝芙兰、百货、中东香水连锁）将更依赖少数平台供货，短期拿到更强上新与独家，长期议价结构可能向平台倾斜——因为平台同时掌握多个奢侈品牌的供给与营销资源。\",\n      \"references\": [\n        {\n          \"name\": \"Yahoo Finance: When Coty Loses the Gucci License — What Then? (TD Securities EPS impact range)\",\n          \"url\": \"https://finance.yahoo.com/news/coty-loses-gucci-license-then-152729096.html\"\n        },\n        {\n          \"name\": \"BeautyMatter: Coty's Future Looks Fragile as Gucci License Slips Away (sales at risk estimate, commentary on structural pressure)\",\n          \"url\": \"https://beautymatter.com/articles/cotys-future-looks-fragile-as-gucci-license-slips-away\"\n        },\n        {\n          \"name\": \"The Business of Fashion: The Best of BoF 2025: A Boom Year Gets Complicated (Coty slowdown; market bifurcation)\",\n          \"url\": \"https://www.businessoffashion.com/articles/beauty/best-of-bof-2025-fragrance-beauty/\"\n        },\n        {\n          \"name\": \"Kering press release: Kering and L’Oréal Forge an Alliance in Beauty and Wellness\",\n          \"url\": \"https://www.kering.com/en/news/kering-and-l-oreal-forge-an-alliance-in-beauty-and-wellness/\"\n        }\n      ],\n      \"image\": null\n    },\n    {\n      \"id\": 5,\n      \"type\": \"content\",\n      \"heading\": \"决策参考：在牌照重洗与两极化市场下，CEO该怎么做（品牌方/授权方/零售方分开看）\",\n      \"content\": \"对奢侈品牌集团（品牌方）而言：第一，把香水从“周边品”重新定义为“可独立增长的利润中心”，但不一定要自建全链路。若选择外包，关键不是版税点数，而是三件事：1）产品与形象控制权边界（创意、香型方向、包装、代言）；2）渠道与数据权（DTC电商、会员数据共享机制是否写入合同）；3）保底与投放承诺的对赌条款（最低保证金+年度新品节奏+主推款资源）。开云给出50年期限，意味着它更看重“长期版税曲线与组织聚焦”，这对同样面临现金流或核心品牌修复任务的集团具有参考价值。\\n\\n对香水平台/授权方（欧莱雅、雅诗兰黛系、Puig、Coty等）而言：未来的战斗不止是拿牌照，而是“用平台能力把牌照做成资产”。优先补齐三块能力：A）超高端化定价与稀缺叙事（限定原料、产地与工艺透明化）；B）区域市场的组织打法（中东的礼赠与浓香、亚洲的清透与层叠、拉美的高性价比奢侈）；C）渠道分层（旅行零售、香水专门店、百货、品牌DTC各自承担不同定价与上新任务）。对Coty这类高度依赖授权的公司，策略上要提前做两手准备：一手是加速把资源转向“自有/可控品牌”，另一手是用并购补齐缺失的增长引擎（例如高毛利的细分香氛或身体香氛），降低单一牌照的系统性风险。\\n\\n对零售商而言：当供给集中到少数平台，短期要用“独家首发+套装礼盒+中东/旅行零售联动”换取新品与流量；长期则要守住议价与数据——至少把会员触达、复购数据与内容种草资产留在自己手里，避免被平台用多品牌捆绑条件锁死。最现实的动作，是把选品结构做成“两头热”的镜像：高端用少量高毛利爆品做形象，中低端用高周转身体香氛做规模，中间价位用差异化香型与联名控制SKU而不是铺量。\",\n      \"references\": [\n        {\n          \"name\": \"Kering press release: Kering and L’Oréal Forge an Alliance in Beauty and Wellness (license scope and governance signals)\",\n          \"url\": \"https://www.kering.com/en/news/kering-and-l-oreal-forge-an-alliance-in-beauty-and-wellness/\"\n        },\n        {\n          \"name\": \"The Business of Fashion: The Best of BoF 2025: A Boom Year Gets Complicated (two-speed market context)\",\n          \"url\": \"https://www.businessoffashion.com/articles/beauty/best-of-bof-2025-fragrance-beauty/\"\n        },\n        {\n          \"name\": \"Global Cosmetic Industry: Decoding the 2024-2025 Fragrance Boom: Prestige x Value\",\n          \"url\": \"https://www.gcimagazine.com/brands-products/fragrance-home/news/22933512/decoding-the-20242025-fragrance-boom-prestige-x-value\"\n        },\n        {\n          \"name\": \"James & Wells: Licence terms\",\n          \"url\": \"https://www.jamesandwells.com/intl/licence-terms/\"\n        }\n      ],\n      \"image\": null\n    },\n    {\n      \"id\": 6,\n      \"type\": \"editor_insight\",\n      \"heading\": \"趋势信号\",\n      \"content\": \"1）牌照“超长化”正在把授权从合作关系改写为准资产：50年意味着平台敢投长期渠道与品牌建设，也意味着品牌方在更长时间内放弃自营弹性换取现金流确定性。\\n2）奢侈香水的集中化会比彩妆更快：香水对规模（采购、生产、全球分销）和对零售议价的依赖更强，超级平台天然占优。\\n3）“两头热、中间挤压”让平台更有动力用高端化拉ASP、用身体香氛做规模；中间价位若没有强故事与强渠道，最先被压缩。\\n4）对授权商而言，最大的风险不只是丢牌照，而是续约条件被系统性抬高：更高保底、更重投放、更强渠道让利，迫使商业模型重估。\",\n      \"references\": [],\n      \"image\": null\n    },\n    {\n      \"id\": 7,\n      \"type\": \"editor_insight\",\n      \"heading\": \"值得关注\",\n      \"content\": \"1）交易交割与监管进度（预计2026年上半年）是否影响2026新品节奏；战略委员会的实际权力边界是否公开。\\n2）Gucci与Coty现有协议到期时间点及过渡安排：过渡期库存、价格体系、渠道合同如何处理，将直接影响Coty短期财务波动。\\n3）欧莱雅在Bottega Veneta、Balenciaga上的首批定价与渠道策略：若直接对标超高端，将验证“平台抬ASP”的假设；若走更大众化，则说明平台优先要规模。\\n4）Coty及其他中型授权商的下一步：是被迫卖资产、并购补缺口，还是转向自有品牌与更高毛利细分。\\n5）中东、亚洲、拉美三大增量市场的零售结构变化：若平台与头部零售形成更紧的独家绑定，独立品牌的上架难度会显著上升，M&A会随之加速。\",\n      \"references\": [],\n      \"image\": null\n    }\n  ],\n  \"all_references\": [\n    {\n      \"name\": \"Kering press release: Kering and L’Oréal Forge an Alliance in Beauty and Wellness\",\n      \"url\": \"https://www.kering.com/en/news/kering-and-l-oreal-forge-an-alliance-in-beauty-and-wellness/\"\n    },\n    {\n      \"name\": \"The Business of Fashion: The Best of BoF 2025: A Boom Year Gets Complicated\",\n      \"url\": \"https://www.businessoffashion.com/articles/beauty/best-of-bof-2025-fragrance-beauty/\"\n    },\n    {\n      \"name\": \"James & Wells: Licence terms (durations commonly 5 or 10 years)\",\n      \"url\": \"https://www.jamesandwells.com/intl/licence-terms/\"\n    },\n    {\n      \"name\": \"Justia Contracts: License Agreement (example of minimum guaranteed royalties clauses)\",\n      \"url\": \"https://contracts.justia.com/companies/inter-parfums-inc-695/contract/608800/\"\n    },\n    {\n      \"name\": \"Global Cosmetic Industry: Decoding the 2024-2025 Fragrance Boom: Prestige x Value (US prestige fragrance +12% in 2024, Circana data)\",\n      \"url\": \"https://www.gcimagazine.com/brands-products/fragrance-home/news/22933512/decoding-the-20242025-fragrance-boom-prestige-x-value\"\n    },\n    {\n      \"name\": \"CNBC: Kering agrees to sell beauty unit to L'Oreal for $4.7 billion (context on debt and strategic shift; 4bn euros figure; Creed acquired 2023)\",\n      \"url\": \"https://www.cnbc.com/2025/10/20/kering-agrees-to-sell-beauty-unit-to-loreal-for-4point7-billion.html\"\n    },\n    {\n      \"name\": \"Morningstar: L’Oreal purchase of Kering Beauté a boost to fragrance portfolio but deal is pricey (Kering Beauté ~€323m 2024 sales; scale vs L’Oréal)\",\n      \"url\": \"https://global.morningstar.com/en-eu/stocks/loreal-purchase-kering-beaut-boost-fragrance-portfolio-deal-is-pricey\"\n    },\n    {\n      \"name\": \"Yahoo Finance: When Coty Loses the Gucci License — What Then? (TD Securities EPS impact range)\",\n      \"url\": \"https://finance.yahoo.com/news/coty-loses-gucci-license-then-152729096.html\"\n    },\n    {\n      \"name\": \"BeautyMatter: Coty's Future Looks Fragile as Gucci License Slips Away (sales at risk estimate, commentary on structural pressure)\",\n      \"url\": \"https://beautymatter.com/articles/cotys-future-looks-fragile-as-gucci-license-slips-away\"\n    }\n  ]\n}"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "制定深度调查策略",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "制定深度调查策略",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jina": {
+      "ai_tool": [
+        [
+          {
+            "node": "制定深度调查策略",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "制定深度调查策略": {
+      "main": [
+        [
+          {
+            "node": "解析策略结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析策略结果": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read URL content in Jina AI": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_image": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "2daf638e-ed88-4000-8d70-e4b8971104ea",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e4b148fb6af9147e49cbe60ce5685298537a14a32f5b669710ba60dc2023fa70"
+  },
+  "id": "agQiED78gSObrE6g",
+  "tags": [
+    {
+      "updatedAt": "2026-01-06T03:47:59.890Z",
+      "createdAt": "2026-01-06T03:47:59.890Z",
+      "id": "QdEcio0DM1NU7In2",
+      "name": "sub-workflow"
+    }
+  ]
+}

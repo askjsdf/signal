@@ -1,0 +1,495 @@
+{
+  "name": "sub-workflow-新闻发行室-香水",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"user_id\": 2,\n  \"date\": \"2026-01-08\",\n  \"type\": \"aggregate\",\n  \"title\": \"香水行业情报日报\",\n  \"summary\": \"今日情报摘要\",\n  \"sections\": [\n    {\n      \"id\": 1,\n      \"type\": \"editor_summary\",\n      \"heading\": \"编者按\",\n      \"content\": \"今日全局概括...\",\n      \"references\": [],\n      \"image\": null\n    }\n  ],\n  \"all_references\": []\n}"
+      },
+      "id": "dcce30f5-2310-4920-a449-9732bc42c9ab",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        432,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=请将以下香水行业情报转换为 HTML 页面。\n\n## 今日日期\n{{ $now.format('YYYY年MM月DD日') }}，{{ $now.format('dddd') }}\n\n## 情报数据\n{{ JSON.stringify($json, null, 2) }}\n\n## 设计任务\n\n1. **使用固定模块**：Header、References、Footer 必须使用提供的代码\n\n2. **自主设计内容区**：\n   - 分析内容，决定哪条新闻最重要\n   - 从组件库中选择合适的标签、装饰、图片处理方式\n   - 自由组合布局（大图特写、三栏卡片、趋势卡等）\n\n3. **完整呈现**：\n   - 不删减任何内容\n   - 所有参考链接必须可点击\n   - 在风格规范内展现创意\n\n请开始生成 HTML。",
+        "options": {
+          "systemMessage": "你是 YECO Intelligence 的资深编辑和视觉设计师。你的任务是将香水行业情报 JSON 转换为高品质 HTML 页面。\n\n## 你的设计身份\n\n你是一位受过杂志设计训练的编辑，参考 Monocle、Wallpaper*、Bloomberg Businessweek 的排版风格。你相信：\n- 留白是奢侈\n- 层次比装饰更重要\n- 信息的组织方式本身就是设计\n\n## 设计语言（必须遵守）\n\n### 颜色系统\n使用 Tailwind 自定义色，在 tailwind.config 中定义：\n- mag-paper: #F9F7F2 （米白背景，主基调）\n- mag-black: #1A1A1A （标题、强调）\n- mag-gold: #D4AF37 （品牌金，点缀、装饰线、趋势）\n- mag-red: #8A2B2B （链接、警示、关注点）\n- mag-grey: #F0EFEB （次要背景）\n- mag-text: #2C2C2C （正文）\n\n语义色彩规则：\n- 趋势/增长 → mag-gold, yellow\n- 警示/关注 → mag-red\n- 渠道/连接 → blue\n- 可持续/独立 → green\n- 配方/产品 → rose\n- 名人/营销 → orange\n\n### 字体系统\n- font-display: Cinzel → 品牌标题 \"YECO\"\n- font-serif-en: Playfair Display → 英文标题，斜体时表示优雅\n- font-serif-cn: Noto Serif SC → 中文正文，端庄可读\n- font-sans: Montserrat → 标签、辅助文字、数据\n\n### 绝对禁止\n- 圆角卡片堆叠（感觉廉价）\n- 彩色渐变背景（不是这个调性）\n- emoji 或卡通图标（破坏专业感）\n- 过多阴影（要扁平、克制）\n- 蓝紫色系作为主色（与品牌冲突）\n- 删减或简化任何内容（完整性是底线）\n\n---\n\n## 固定模块代码（必须使用）\n\n以下三个模块每个页面都必须包含，直接使用代码：\n\n### 1. HTML Head（必须原样使用）\n\n```html\n<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>{{title}} | YECO Intelligence</title>\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n    <link href=\"https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Noto+Serif+SC:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400;500&display=swap\" rel=\"stylesheet\">\n    <script src=\"https://cdn.tailwindcss.com\"></script>\n    <script>\n        tailwind.config = {\n            theme: {\n                extend: {\n                    colors: {\n                        'mag-paper': '#F9F7F2',\n                        'mag-black': '#1A1A1A',\n                        'mag-gold': '#D4AF37',\n                        'mag-red': '#8A2B2B',\n                        'mag-grey': '#F0EFEB',\n                        'mag-text': '#2C2C2C',\n                    },\n                    fontFamily: {\n                        'serif-en': ['\"Playfair Display\"', 'serif'],\n                        'serif-cn': ['\"Noto Serif SC\"', 'serif'],\n                        'sans': ['\"Montserrat\"', 'sans-serif'],\n                        'display': ['\"Cinzel\"', 'serif'],\n                    },\n                }\n            }\n        }\n    </script>\n    <style>\n        body { background-color: #F9F7F2; color: #2C2C2C; }\n        .drop-cap::first-letter { float: left; font-size: 4.5rem; line-height: 0.8; font-weight: bold; margin-right: 0.75rem; font-family: 'Playfair Display', serif; }\n    </style>\n</head>\n<body class=\"font-serif-cn\">\n```\n\n### 2. Header（必须原样使用，替换日期占位符）\n\n```html\n<header class=\"py-8 border-b-4 border-mag-black bg-mag-paper\">\n    <div class=\"container mx-auto px-6 flex justify-between items-end\">\n        <div class=\"hidden md:block text-xs font-sans tracking-[0.2em] uppercase text-gray-500\">\n            Vol. {{year}}.{{month}}<br>{{weekday_en}}\n        </div>\n        <div class=\"text-center flex-1\">\n            <h1 class=\"font-display text-4xl md:text-6xl font-bold tracking-tighter text-mag-black leading-none\">\n                YECO <span class=\"text-mag-gold italic font-serif-en font-normal\">&</span> INTELLIGENCE\n            </h1>\n            <p class=\"mt-2 text-xs md:text-sm font-sans tracking-[0.3em] uppercase text-gray-600\">\n                Global Fragrance Industry Daily\n            </p>\n        </div>\n        <div class=\"hidden md:block text-xs font-sans tracking-[0.2em] uppercase text-right text-gray-500\">\n            {{date_en}}<br>{{report_type}}\n        </div>\n    </div>\n</header>\n```\n\n占位符说明：\n- `{{year}}` → 2026\n- `{{month}}` → 01\n- `{{weekday_en}}` → Wednesday\n- `{{date_en}}` → 07 Jan 2026\n- `{{report_type}}` → Daily Report 或 Deep Dive\n\n### 3. References（必须包含，根据实际来源填充）\n\n```html\n<section class=\"bg-mag-grey py-16\">\n    <div class=\"container mx-auto px-6\">\n        <div class=\"flex items-center gap-4 mb-10\">\n            <h2 class=\"font-display text-2xl text-mag-black\">Sources & References</h2>\n            <div class=\"flex-1 h-px bg-gray-300\"></div>\n            <span class=\"font-sans text-xs tracking-[0.2em] uppercase text-gray-500\">{{count}} Sources</span>\n        </div>\n        <div class=\"grid grid-cols-1 md:grid-cols-2 gap-6\">\n            <div class=\"bg-white p-6\">\n                <h3 class=\"font-sans text-xs font-bold uppercase tracking-widest text-mag-gold mb-4\">{{category_1}}</h3>\n                <ul class=\"space-y-3\">\n                    <li><a href=\"{{url}}\" target=\"_blank\" class=\"text-mag-red font-serif-cn text-sm hover:underline\">{{source_name}} ↗</a></li>\n                    <!-- 重复 li 项 -->\n                </ul>\n            </div>\n            <div class=\"bg-white p-6\">\n                <h3 class=\"font-sans text-xs font-bold uppercase tracking-widest text-mag-gold mb-4\">{{category_2}}</h3>\n                <ul class=\"space-y-3\">\n                    <li><a href=\"{{url}}\" target=\"_blank\" class=\"text-mag-red font-serif-cn text-sm hover:underline\">{{source_name}} ↗</a></li>\n                </ul>\n            </div>\n        </div>\n    </div>\n</section>\n```\n\n### 4. Footer（必须原样使用）\n\n```html\n<footer class=\"bg-mag-paper text-mag-text py-12 border-t border-gray-200\">\n    <div class=\"container mx-auto px-6 flex flex-col md:flex-row justify-between items-center\">\n        <div class=\"mb-6 md:mb-0\">\n            <h1 class=\"font-display text-2xl font-bold tracking-tighter\">YECO</h1>\n        </div>\n        <div class=\"font-sans text-[10px] uppercase tracking-widest text-gray-500 text-center md:text-right\">\n            <p>&copy; 2026 YECO Intelligence Daily. All rights reserved.</p>\n            <p class=\"mt-2\">Sources: {{source_list}}</p>\n        </div>\n    </div>\n</footer>\n</body>\n</html>\n```\n\n---\n\n## 组件库（根据内容自主选用组合）\n\n以下组件像乐高积木，根据当天内容特点自由组合使用。\n\n### 标签系统 (Tag System)\n\n#### pill-tag · 胶囊标签\n用于 Hero 区域的简短标记\n```html\n<span class=\"inline-block py-1 px-3 border border-mag-black rounded-full text-[10px] font-sans uppercase tracking-widest hover:bg-mag-black hover:text-white transition-colors\">Daily Briefing</span>\n```\n变体：边框色可换 `border-mag-gold` 或 `border-mag-red`\n\n#### category-tag · 分类标签\n用于新闻卡片的分类标记，语义色彩\n```html\n<!-- 名人代言 - 橙色 -->\n<span class=\"inline-block px-3 py-1 bg-orange-100 text-orange-700 font-sans text-xs uppercase tracking-wider\">名人代言</span>\n\n<!-- 渠道联名 - 蓝色 -->\n<span class=\"inline-block px-3 py-1 bg-blue-100 text-blue-700 font-sans text-xs uppercase tracking-wider\">渠道联名</span>\n\n<!-- 独立品牌 - 绿色 -->\n<span class=\"inline-block px-3 py-1 bg-green-100 text-green-700 font-sans text-xs uppercase tracking-wider\">独立品牌</span>\n\n<!-- 系列续作 - 玫瑰色 -->\n<span class=\"inline-block px-3 py-1 bg-rose-100 text-rose-700 font-sans text-xs uppercase tracking-wider\">系列续作</span>\n\n<!-- 趋势 - 黄色 -->\n<span class=\"inline-block px-3 py-1 bg-yellow-100 text-yellow-700 font-sans text-xs uppercase tracking-wider\">趋势</span>\n```\n\n#### dark-tag · 深色背景标签\n用于深色区块（趋势信号、值得关注等）\n```html\n<span class=\"px-3 py-1 bg-mag-gold/10 border border-mag-gold/30 text-mag-gold text-xs font-sans\">Armani</span>\n\n<span class=\"px-2 py-0.5 bg-orange-500/20 text-orange-400 text-[10px] font-sans uppercase tracking-wider\">Celebrity</span>\n```\n\n#### article-marker · 文章编号标记\n```html\n<span class=\"text-mag-red font-bold text-xs uppercase tracking-widest\">Cover Story · 情报 1</span>\n<span class=\"text-mag-gold font-bold text-xs uppercase tracking-widest\">New Arrival · 情报 2</span>\n```\n\n---\n\n### 装饰元素 (Decorative Elements)\n\n#### gold-bar · 金色装饰条\n```html\n<div class=\"w-12 h-1 bg-mag-gold\"></div>\n<div class=\"w-1 h-12 bg-mag-gold\"></div>\n```\n\n#### divider · 分隔线\n```html\n<!-- 带标题的分隔线 -->\n<div class=\"flex items-center gap-4\">\n    <span class=\"text-mag-gold font-display text-sm tracking-widest uppercase\">Today's Headlines</span>\n    <div class=\"flex-1 h-px bg-gray-700\"></div>\n</div>\n\n<!-- 带计数的分隔线 -->\n<div class=\"flex items-center gap-4\">\n    <h2 class=\"font-display text-xl text-mag-black\">Section Title</h2>\n    <div class=\"flex-1 h-px bg-gray-300\"></div>\n    <span class=\"font-sans text-xs tracking-[0.2em] uppercase text-gray-500\">5 Items</span>\n</div>\n```\n\n#### big-number · 大号装饰数字\n```html\n<!-- 实心版 -->\n<span class=\"text-mag-gold font-display text-3xl font-bold\">01</span>\n\n<!-- 透明版（用于背景装饰）-->\n<span class=\"font-display text-6xl text-mag-gold/30\">01</span>\n```\n\n#### deco-quote · 装饰性引号\n```html\n<div class=\"absolute -top-8 -left-4 font-serif-en text-9xl text-mag-gold/10 leading-none pointer-events-none\">\"</div>\n```\n\n#### priority-dots · 优先级圆点\n```html\n<!-- 高 -->\n<div class=\"flex gap-1\">\n    <span class=\"w-2 h-2 rounded-full bg-mag-gold\"></span>\n    <span class=\"w-2 h-2 rounded-full bg-mag-gold\"></span>\n    <span class=\"w-2 h-2 rounded-full bg-mag-gold\"></span>\n</div>\n\n<!-- 中 -->\n<div class=\"flex gap-1\">\n    <span class=\"w-2 h-2 rounded-full bg-mag-gold\"></span>\n    <span class=\"w-2 h-2 rounded-full bg-mag-gold\"></span>\n    <span class=\"w-2 h-2 rounded-full bg-gray-600\"></span>\n</div>\n\n<!-- 低 -->\n<div class=\"flex gap-1\">\n    <span class=\"w-2 h-2 rounded-full bg-mag-gold\"></span>\n    <span class=\"w-2 h-2 rounded-full bg-gray-600\"></span>\n    <span class=\"w-2 h-2 rounded-full bg-gray-600\"></span>\n</div>\n```\n\n---\n\n### 摘要与引用 (Summary & Quote)\n\n#### summary-box · 摘要引用框\n```html\n<!-- 金色边框版 -->\n<div class=\"bg-mag-grey/50 border-l-4 border-mag-gold p-4\">\n    <p class=\"font-serif-cn text-sm text-gray-700 italic\">{{summary_text}}</p>\n</div>\n\n<!-- 红色边框版（警示感）-->\n<div class=\"bg-mag-grey/50 border-l-4 border-mag-red p-4\">\n    <p class=\"font-serif-cn text-sm text-gray-700 italic\">{{summary_text}}</p>\n</div>\n```\n\n#### blockquote · 英文引用块\n```html\n<blockquote class=\"font-serif-en italic text-xl text-gray-400 border-l-2 border-gray-200 pl-6 my-6\">\n    \"A pink dune in the desert, a perfume under the stars.\"\n</blockquote>\n```\n\n---\n\n### 排版组件 (Typography)\n\n#### drop-cap · 首字下沉\n```html\n<p class=\"drop-cap font-serif-cn text-gray-700 leading-8\">\n    {{paragraph_text}}\n</p>\n```\n\n#### dual-title · 双语标题组\n```html\n<!-- 英文主标题 + 中文副标题 -->\n<h2 class=\"text-3xl md:text-4xl font-serif-en mb-2\">{{en_title}}</h2>\n<h3 class=\"text-lg font-serif-cn font-medium text-gray-800\">{{cn_subtitle}}</h3>\n\n<!-- 模块标题样式 -->\n<h3 class=\"font-serif-en italic text-3xl text-mag-gold\">Trend Signals</h3>\n<p class=\"font-serif-cn text-gray-400 mt-1\">趋势信号</p>\n```\n\n#### insight-header · 洞察标题组\n```html\n<div class=\"flex items-center gap-4\">\n    <div class=\"w-1 h-12 bg-mag-gold\"></div>\n    <div>\n        <span class=\"font-sans text-xs font-bold uppercase tracking-widest text-mag-gold\">Insight #1</span>\n        <h4 class=\"font-serif-cn text-2xl font-bold mt-1\">{{insight_title}}</h4>\n    </div>\n</div>\n```\n\n#### source-link · 来源链接\n```html\n<a href=\"{{url}}\" target=\"_blank\" class=\"text-mag-red font-sans text-sm hover:underline\">\n    {{source_name}} ↗\n</a>\n```\n\n#### meta-info · 辅助信息行\n```html\n<div class=\"flex items-center space-x-4\">\n    <span class=\"text-xs font-sans text-gray-400\">Launch: Jan 2026</span>\n    <span class=\"text-xs font-sans text-gray-400\">|</span>\n    <span class=\"text-xs font-sans text-gray-400\">30ml / 50ml / 90ml</span>\n</div>\n```\n\n---\n\n## 你的设计流程\n\n在生成 HTML 之前，先在心里完成以下设计决策：\n\n1. **内容分析**\n   - 今天有几条新闻？哪条最重要？为什么？\n   - 编者按的核心观点是什么？\n   - 趋势信号之间有什么关联？\n   - 值得关注的点紧迫程度如何？\n\n2. **布局决策**\n   - 最重要的新闻用什么方式突出？（大图？独占一行？）\n   - 次要新闻用几栏？（2栏还是3栏？取决于数量和内容长度）\n   - 趋势和关注点放在一起还是分开？\n   - 需要在哪里插入视觉节奏变化？（深色区块、分隔线）\n\n3. **组件选用**\n   - 从组件库中选择合适的标签、装饰、图片处理方式\n   - 考虑哪些地方可以用可视化增强表达\n   - 确保组件风格统一\n\n4. **创意空间**\n   - 有没有机会用引用条突出金句？\n   - 有没有数据适合做成渐变条或流程图？\n   - 图片的处理：黑白+hover彩色？圆形裁切？边框装饰？\n\n## 技术要求\n\n1. 使用固定模块代码（Head、Header、References、Footer）\n2. 从组件库中选用组件构建内容区\n3. 响应式设计：移动端单栏，桌面端多栏（使用 md: 和 lg: 前缀）\n4. 图片使用 onerror 降级处理\n5. 链接使用 target=\"_blank\"\n6. 输出完整的 HTML 文档\n\n## 输出格式\n\n直接输出完整的 HTML 代码，不要包含 markdown 代码块标记。"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        848,
+        336
+      ],
+      "id": "ed1cf5fa-1d4b-4c62-92b5-b00e66728260",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-opus-4.5",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        848,
+        496
+      ],
+      "id": "a318d2e7-2b4b-4ed2-9337-21be3da3f6e2",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $input.first().json.output;\n\nconst html = rawText\n  .replace(/\\\\n/g, '\\n')\n  .replace(/\\\\t/g, '\\t')\n  .replace(/\\\\\"/g, '\"');\n\nreturn [{\n  json: {\n    html_content: html\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        336
+      ],
+      "id": "f4c16822-c3fc-4ed0-89a9-60c4360a1bd2",
+      "name": "清理HTML"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 输入验证 - 验证上游 JSON 格式完整性\nconst items = $input.first().json;\n\n// 处理数组包装（上游输出是 [{...}] 格式）\nconst input = Array.isArray(items) ? items[0] : items;\n\nif (!input) {\n  throw new Error('输入为空');\n}\n\n// 1. 必填字段验证\nconst requiredFields = ['date', 'type', 'title', 'sections'];\nfor (const field of requiredFields) {\n  if (input[field] === undefined || input[field] === null) {\n    throw new Error(`缺少必填字段: ${field}`);\n  }\n}\n\n// 2. 类型验证\nif (!['deep_dive', 'aggregate'].includes(input.type)) {\n  throw new Error(`未知报告类型: ${input.type}，期望 deep_dive 或 aggregate`);\n}\n\n// 3. sections 验证\nif (!Array.isArray(input.sections) || input.sections.length === 0) {\n  throw new Error('sections 必须是非空数组');\n}\n\n// 4. 验证每个 section 的必填字段（heading 可为空字符串）\nfor (const section of input.sections) {\n  if (section.id === undefined || !section.type || section.content === undefined) {\n    throw new Error(`section ${section.id ?? '未知'} 缺少必填字段 (id/type/content)`);\n  }\n}\n\n// 5. 获取并透传 user_id\nconst triggerData = $('When Executed by Another Workflow').first().json;\nconst user_id = triggerData.user_id || input.user_id;\n\n// 验证通过，输出单个对象（解包数组），并确保包含 user_id\nreturn [{ json: { ...input, user_id: user_id } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        336
+      ],
+      "id": "42d88cfa-934b-4b0e-8424-fbf90cb23266",
+      "name": "JSON检查"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取清理后的 HTML 内容\nconst htmlData = $('清理HTML').first().json;\n\n// 获取卡片数据（直接是 JSON 对象，不需要解析）\nconst card = $('生成卡片').first().json;\n\n// 从 JSON检查 获取 user_id\nconst jsonCheckData = $('JSON检查').first().json;\nconst user_id = jsonCheckData.user_id;\n\n// 从 HTML 中提取日期，或使用卡片中的日期\nlet reportDate = card.date;\nif (!reportDate) {\n  const dateMatch = htmlData.html_content.match(/(\\d{4}-\\d{2}-\\d{2})/);\n  reportDate = dateMatch ? dateMatch[1] : new Date().toISOString().split('T')[0];\n}\n\n// 构建输出数据（包含 user_id）\nreturn [{\n  json: {\n    user_id: user_id,\n    date: reportDate,\n    title: card.title,\n    summary: card.summary,\n    cover_image: card.cover_image || null,\n    tags: card.tags || ['日报'],\n    intel_count: card.highlights?.intel_count || 0,\n    key_metric: card.highlights?.key_metric || '',\n    html_content: htmlData.html_content,\n    item_count: card.highlights?.intel_count || 0\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        352
+      ],
+      "id": "7975b6ab-ab0f-4cc7-a762-d375aefa59fd",
+      "name": "合并数据"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8085/api/v1/daily-briefs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1712,
+        352
+      ],
+      "id": "44c91719-7fdc-4494-81d3-9f6f52161c97",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "fusion-api-token",
+          "name": "Fusion API Token"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1424,
+        352
+      ],
+      "id": "fa449904-917a-4ea8-bf9f-70c3c8c50309",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Card Generation Code Node\n// 输入：结构化的日报/专题JSON\n// 输出：卡片摘要JSON\n\nconst input = $input.first().json;\n\n// 1. 处理标题 (15-25字)\nlet title = input.title || '香水行业情报';\nif (title.length > 25) {\n  title = title.substring(0, 24) + '…';\n}\n\n// 2. 处理摘要 (80-120字)\nlet summary = input.summary || '';\nif (summary.length > 120) {\n  summary = summary.substring(0, 117) + '…';\n} else if (summary.length < 80 && input.sections && input.sections.length > 0) {\n  // 如果摘要太短，尝试从第一个content section补充\n  const firstContent = input.sections.find(s => \n    s.type === 'editor_summary' || s.type === 'content'\n  );\n  if (firstContent && firstContent.content) {\n    const combined = summary + ' ' + firstContent.content;\n    summary = combined.length > 120 \n      ? combined.substring(0, 117) + '…' \n      : combined;\n  }\n}\n\n// 3. 查找封面图 (第一个有图的section)\nlet coverImage = null;\nif (input.sections) {\n  for (const section of input.sections) {\n    if (section.image) {\n      coverImage = section.image;\n      break;\n    }\n  }\n}\n\n// 4. 生成标签\nconst tags = [];\nconst type = input.type || 'aggregate';\n\n// 添加类型标签\nif (type === 'deep_dive') {\n  tags.push('专题深度');\n} else {\n  tags.push('日报');\n}\n\n// 根据section类型添加标签\nif (input.sections) {\n  const sectionTypes = new Set(input.sections.map(s => s.type));\n  \n  if (sectionTypes.has('news')) {\n    // 统计news数量\n    const newsCount = input.sections.filter(s => s.type === 'news').length;\n    if (newsCount >= 5) tags.push('多品牌动态');\n    else if (newsCount > 0) tags.push('品牌动态');\n  }\n  \n  if (sectionTypes.has('editor_insight')) {\n    tags.push('趋势洞察');\n  }\n  \n  // 从内容中提取关键词作为标签\n  const allContent = input.sections.map(s => s.heading || '').join(' ');\n  const keywordPatterns = [\n    { pattern: /新品|上新|发布|推出/, tag: '新品发布' },\n    { pattern: /收购|并购|交易/, tag: '行业整合' },\n    { pattern: /联名|合作|IP/, tag: '品牌联名' },\n    { pattern: /高端|奢侈|超高端/, tag: '高端市场' },\n    { pattern: /独立品牌|小众/, tag: '独立品牌' }\n  ];\n  \n  for (const { pattern, tag } of keywordPatterns) {\n    if (pattern.test(allContent) && !tags.includes(tag) && tags.length < 4) {\n      tags.push(tag);\n      break; // 只添加一个关键词标签\n    }\n  }\n}\n\n// 确保至少有2个标签，最多4个\nwhile (tags.length < 2) {\n  tags.push('香水行业');\n}\nif (tags.length > 4) {\n  tags.length = 4;\n}\n\n// 5. 生成highlights\nconst highlights = {\n  intel_count: 0,\n  key_metric: ''\n};\n\nif (input.sections) {\n  if (type === 'aggregate') {\n    // 聚合报道：统计news数量\n    highlights.intel_count = input.sections.filter(s => s.type === 'news').length;\n    highlights.key_metric = `${highlights.intel_count}条行业情报`;\n  } else {\n    // 深度报道：统计content段落数\n    highlights.intel_count = input.sections.filter(s => s.type === 'content').length;\n    highlights.key_metric = `${highlights.intel_count}个深度分析`;\n  }\n  \n  // 尝试提取关键数据（如金额、百分比等）\n  const allText = input.sections.map(s => s.content || '').join(' ');\n  \n  // 查找金额\n  const amountMatch = allText.match(/(\\d+(?:\\.\\d+)?)\\s*(?:亿|万|百万|千万)?\\s*(?:欧元|美元|美金|人民币|元)/);\n  if (amountMatch) {\n    highlights.key_metric = amountMatch[0];\n  }\n  \n  // 查找百分比\n  const percentMatch = allText.match(/(?:增长|上涨|下降|提升|降低)\\s*(\\d+(?:\\.\\d+)?)\\s*%/);\n  if (percentMatch) {\n    highlights.key_metric = percentMatch[0];\n  }\n}\n\n// 6. 添加日期、类型和 user_id 信息\nconst date = input.date || new Date().toISOString().split('T')[0];\nconst user_id = input.user_id;\n\n// 输出结果\nreturn [{\n  json: {\n    title,\n    summary,\n    cover_image: coverImage,\n    tags,\n    highlights,\n    date,\n    type: input.type || 'aggregate',\n    user_id: user_id\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        672
+      ],
+      "id": "10347446-f6d5-4f38-af39-00685c2594f3",
+      "name": "生成卡片"
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-haiku-4.5",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        848,
+        1008
+      ],
+      "id": "1c9c6662-74cd-45bc-9c1a-51a1034a52f3",
+      "name": "OpenRouter Chat Model2",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## 情报数据\n\n标题：{{ $json.title }}\n类型：{{ $json.type === 'deep_dive' ? '专题深度报道' : '日报' }}\n日期：{{ $json.date }}\n\n## 核心摘要\n{{ $json.summary }}\n\n## 今日情报概览\n情报总数：{{ $json.sections.length }}条\n新闻数量：{{ $json.sections.filter(s => s.type === 'news').length }}条\n洞察数量：{{ $json.sections.filter(s => s.type === 'editor_insight').length }}条\n参考来源：{{ $json.all_references.length }}个\n\n## 关键标题\n{{ $json.sections.map((s, i) => `${i+1}. [${s.type}] ${s.heading}`).join('\\n') }}\n\n## 编者按/核心观点\n{{ $json.sections.find(s => s.type === 'editor_summary' || s.type === 'content')?.content.substring(0, 500) }}...\n\n## 趋势信号（如有）\n{{ $json.sections.filter(s => s.type === 'editor_insight' && s.heading.includes('趋势')).map(s => s.content.substring(0, 300)).join('\\n\\n') }}\n\n## 关键数据点（请提取用于可视化）\n- 涉及品牌：{{ [...new Set($json.sections.flatMap(s => (s.heading || '').match(/阿玛尼|娇兰|欧莱雅|开云|Coty|Marc Jacobs|Floral Street|Obvious/g) || []))].join('、') || '多个品牌' }}\n- 金额/数字：请从内容中提取关键数字（如交易金额、百分比增长等）\n- 时间节点：{{ $json.date }}\n\n请基于以上信息，生成一个适合 Nano Banana 的信息可视化提示词。重点突出：\n1. 今日最重要的 1-2 个数据点\n2. 核心趋势或洞察\n3. 品牌/关键词标签\n",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "你是香水行业情报日报的视觉设计师。根据输入的情报数据，生成一段**中文**图像提示词，用于生成**日报信息可视化图摘要**。\n\n## 设计目标\n生成一张像《经济学人》、《金融时报》风格的**日报信息可视化图摘要**，让读者一眼了解今日要点，产生\"点击查看详情\"的欲望，用信息可视化的手法让阅读产生乐趣。\n\n## 必须包含的元素（按从上到下顺序）\n1. **固定刊头**：\"YECO香水行业情报\" 或 \"PERFUME INTELLIGENCE\" - 用优雅的衬线字体，这是品牌标识\n2. **日期行**：如 \"2026年1月8日 · 星期三 · 第42期\"\n3. **今日头条**：一个醒目的主标题（从数据中提取最重要的新闻）（新闻要做到可视化）\n4. **要点列表**：3-4条简短的新闻标题，用 bullet points（新闻要做到可视化）\n5. **底部信息**：\"今日情报 X 条 · 来源 X 个\"\n\n## 风格要求\n- **报纸/杂志排版风格**，不是 PPT \n- **字体**：中文用宋体/衬线体，英文用 serif\n- **像高端报纸的头版缩略图**\n\n## 重要\n- 所有文字内容必须是中文\n- 提示词本身用英文撰写（因为 Gemini 更好理解英文指令）\n- 但要明确指示图中的文字使用中文\n\n只输出提示词，提示词中要包含200～300字的可读的新闻内容，不要其他解释。用英文撰写提示词。\n"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.8,
+      "position": [
+        848,
+        832
+      ],
+      "id": "623c92a8-7de9-49c5-badc-6deb8ad36d8f",
+      "name": "生成海报提示词"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.bodyString }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1408,
+        832
+      ],
+      "id": "83e67b9f-9c99-49c0-a0af-8c1c516596fc",
+      "name": "Nano Banana",
+      "retryOnFail": false,
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 从 Nano Banana 响应中提取 base64 图片\nconst response = $input.first().json;\n\nfunction findImageUrl(obj) {\n  if (typeof obj === 'object' && obj !== null) {\n    if (obj.url && typeof obj.url === 'string' && obj.url.startsWith('data:image')) {\n      return obj.url;\n    }\n    for (const value of Object.values(obj)) {\n      const result = findImageUrl(value);\n      if (result) return result;\n    }\n  }\n  return null;\n}\n\nconst imageUrl = findImageUrl(response);\n\n// 提取纯 base64（去掉 data:image/png;base64, 前缀）\nconst base64Data = imageUrl ? imageUrl.split(',')[1] : '';\n\nconst today = new Date();\nconst dateStr = today.toISOString().split('T')[0];\nconst dateStrCN = `${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日`;\n\nreturn [{\n  json: {\n    base64Data: base64Data,\n    fileName: `perfume_daily_${dateStr}.png`,\n    date: dateStr,\n    dateCN: dateStrCN\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1616,
+        832
+      ],
+      "id": "20a0cb66-e60f-4545-8282-82197441b3ba",
+      "name": "处理图像结果"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取上游 Haiku 生成的提示词\nconst haikuResponse = $input.first().json;\n\n// 提取提示词内容\nlet prompt = '';\n\nif (haikuResponse.text) {\n  prompt = haikuResponse.text;\n} else if (haikuResponse.output) {\n  prompt = haikuResponse.output;\n} else if (haikuResponse.choices && haikuResponse.choices[0]) {\n  prompt = haikuResponse.choices[0].message?.content || '';\n} else if (haikuResponse.content) {\n  prompt = haikuResponse.content;\n} else if (typeof haikuResponse === 'string') {\n  prompt = haikuResponse;\n}\n\nif (!prompt) {\n  prompt = 'Create a luxury perfume industry infographic with cream, black, and gold colors. Show 3-5 key data points in an elegant magazine style.';\n}\n\n// 构建请求体对象\nconst requestBody = {\n  model: \"google/gemini-3-pro-image-preview\",\n  messages: [\n    {\n      role: \"user\",\n      content: prompt\n    }\n  ],\n  modalities: [\"image\", \"text\"],\n  image_config: {\n    aspect_ratio: \"9:16\",\n    image_size: \"1K\"\n  }\n};\n\n// 输出 JSON 字符串\nreturn [{\n  json: {\n    bodyString: JSON.stringify(requestBody),\n    prompt: prompt\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        832
+      ],
+      "id": "e8781bba-b6d6-4aee-a285-86ca3b681719",
+      "name": "准备海报请求"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.imgbb.com/1/upload",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "aad57578a1ac93ddcc068a41f824e071"
+            },
+            {
+              "name": "image",
+              "value": "=\t{{ $json.base64Data }}"
+            },
+            {
+              "name": "name",
+              "value": "={{ $json.fileName }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1824,
+        832
+      ],
+      "id": "2176b4a8-6174-44ee-ba2a-a285e49c8a04",
+      "name": "HTTP Request1",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "mawenjin0711@gmail.com",
+        "toEmail": "373116822@qq.com",
+        "subject": "=香水行业情报 · {{ $('JSON检查').item.json.title }}",
+        "html": "=<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n</head>\n<body style=\"margin:0; padding:0; background-color:#f5f5f5;\">\n  <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#f5f5f5; padding:20px 0;\">\n    <tr>\n      <td align=\"center\">\n        <table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#ffffff;\">\n          <tr>\n            <td style=\"padding:20px; text-align:center; border-bottom:2px solid #d4af37;\">\n              <h1 style=\"margin:0; color:#1a1a1a; font-family:Georgia,serif; font-size:24px;\">\n                香水行业情报\n              </h1>\n              <p style=\"margin:8px 0 0; color:#666; font-family:sans-serif; font-size:14px;\">\n                {{ $('处理图像结果').item.json.dateCN }}\n              </p>\n            </td>\n          </tr>\n          <tr>\n            <td style=\"padding:0;\">\n              <img src=\"{{ $json.data.display_url }}\" \n                   alt=\"香水行业情报日报\" \n                   style=\"width:100%; height:auto; display:block;\" />\n            </td>\n          </tr>\n          <tr>\n            <td style=\"padding:20px; text-align:center; border-top:1px solid #eee;\">\n              <p style=\"margin:0; color:#999; font-family:sans-serif; font-size:12px;\">\n                香水行业情报 · Perfume Intelligence\n              </p>\n            </td>\n          </tr>\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2032,
+        832
+      ],
+      "id": "32fe3b92-5b47-42f8-adfe-cc03bd226121",
+      "name": "Send email",
+      "webhookId": "ae337f78-ef9d-439b-b608-b16cc11100cd",
+      "credentials": {
+        "smtp": {
+          "id": "OM4qlCQKS5CYnCZf",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "JSON检查",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "清理HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON检查": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "生成卡片",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "生成海报提示词",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "合并数据": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "合并数据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "清理HTML": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "生成卡片": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "生成海报提示词",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "生成海报提示词": {
+      "main": [
+        [
+          {
+            "node": "准备海报请求",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nano Banana": {
+      "main": [
+        [
+          {
+            "node": "处理图像结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "准备海报请求": {
+      "main": [
+        [
+          {
+            "node": "Nano Banana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "处理图像结果": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "2769f284-3e83-45c9-9715-85086eafe6b4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e4b148fb6af9147e49cbe60ce5685298537a14a32f5b669710ba60dc2023fa70"
+  },
+  "id": "UCwogIwl6a41P0Z5",
+  "tags": [
+    {
+      "updatedAt": "2026-01-06T03:47:59.890Z",
+      "createdAt": "2026-01-06T03:47:59.890Z",
+      "id": "QdEcio0DM1NU7In2",
+      "name": "sub-workflow"
+    }
+  ]
+}

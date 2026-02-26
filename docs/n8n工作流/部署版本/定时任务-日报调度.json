@@ -1,0 +1,210 @@
+{
+  "name": "定时任务-日报调度",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1312,
+        -48
+      ],
+      "id": "1f7ce4fb-15c6-43c6-a9bc-57dc2d779aba",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "http://fusion:8080/api/v1/users?token=utoo-n8n-secret-token-2026",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1104,
+        -48
+      ],
+      "id": "75409b03-c151-46af-9bb5-ae0360725f55",
+      "name": "获取所有用户"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst users = response.users || response;\n\n// 过滤: 有 workflow_id 且不是 admin\nconst validUsers = users.filter(u => {\n  const wfId = u.workflow_id;\n  return wfId && String(wfId).trim() !== '' && !u.is_admin;\n});\n\nif (validUsers.length === 0) {\n  return [{ json: { message: 'No users to process', count: 0, _skip: true } }];\n}\n\nreturn validUsers.map(user => ({\n  json: {\n    user_id: user.id,\n    username: user.username,\n    workflow_id: user.workflow_id\n  }\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -896,
+        -48
+      ],
+      "id": "d71d79d6-f19c-4e82-8997-e853cecdbf1b",
+      "name": "过滤有效用户"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -688,
+        -48
+      ],
+      "id": "fad334c7-6843-4f30-939e-b1fbef89551f",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://n8n:5678/webhook/{{ $json.workflow_id }}-daily",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=={ \"user_id\": {{ $json.user_id }}, \"username\": \"{{ $json.username }}\" }",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -480,
+        48
+      ],
+      "id": "1bd2c531-5bbc-4d1b-bcb5-f4473ed6687d",
+      "name": "调用工作流",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 汇总执行结果\nconst allItems = $('调用工作流').all();\n\nconst results = allItems.map(item => ({\n  user_id: item.json.user_id,\n  username: item.json.username || `用户${item.json.user_id}`,\n  status: item.json.error ? 'failed' : 'success'\n}));\n\nconst successCount = results.filter(r => r.status === 'success').length;\nconst failCount = results.filter(r => r.status === 'failed').length;\n\nconst successList = results.filter(r => r.status === 'success').map(r => r.username);\nconst failList = results.filter(r => r.status === 'failed').map(r => r.username);\n\nreturn [{\n  json: {\n    total: results.length,\n    success: successCount,\n    failed: failCount,\n    successList: successList.join(', ') || '无',\n    failList: failList.join(', ') || '无',\n    timestamp: new Date().toISOString(),\n    details: results\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        -64
+      ],
+      "id": "b0759c71-0d83-41b9-992a-3414cf0e8cef",
+      "name": "汇总结果"
+    },
+    {
+      "parameters": {
+        "fromEmail": "mawenjin0711@gmail.com",
+        "toEmail": "373116822@qq.com",
+        "subject": "={{ new Date().toLocaleDateString('zh-CN') }} 日报生成记录 - {{ $json.success }}/{{ $json.total }} 成功",
+        "html": "=<h2>📊 日报调度执行报告</h2>\n<p><strong>执行时间：</strong>{{ $json.timestamp }}</p>\n<hr>\n<table style=\"border-collapse: collapse; width: 100%; margin-bottom: 16px;\">\n  <tr>\n    <td style=\"padding: 8px; background: #e8f5e9;\">✅ 成功</td>\n    <td style=\"padding: 8px; background: #e8f5e9;\"><strong>{{ $json.success }}</strong></td>\n  </tr>\n  <tr>\n    <td style=\"padding: 8px; background: #ffebee;\">❌ 失败</td>\n    <td style=\"padding: 8px; background: #ffebee;\"><strong>{{ $json.failed }}</strong></td>\n  </tr>\n  <tr>\n    <td style=\"padding: 8px; background: #f5f5f5;\">📋 总计</td>\n    <td style=\"padding: 8px; background: #f5f5f5;\"><strong>{{ $json.total }}</strong></td>\n  </tr>\n</table>\n\n<h3>详细信息</h3>\n<p><strong>✅ 成功用户：</strong>{{ $json.successList }}</p>\n<p><strong>❌ 失败用户：</strong>{{ $json.failList }}</p>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        -32,
+        -64
+      ],
+      "id": "92b548ce-0319-4a18-bbf8-8c1f4e5b2204",
+      "name": "Send email",
+      "webhookId": "310c6704-4418-40d1-8ac5-8d426d94b9db",
+      "credentials": {
+        "smtp": {
+          "id": "E9ALATT4jcpXIVMX",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "获取所有用户",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取所有用户": {
+      "main": [
+        [
+          {
+            "node": "过滤有效用户",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "过滤有效用户": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "汇总结果",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "调用工作流",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "调用工作流": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "汇总结果": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "b77dd0d5-3b17-4295-b41b-3f54e367c831",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6843cfa9f8101e07c8fe0e0d7e8a860e4b0fe7887a87a9eb182b57e6fe6ba0dd"
+  },
+  "id": "LO9uuFKSnop9fRk5WuaeY",
+  "tags": []
+}

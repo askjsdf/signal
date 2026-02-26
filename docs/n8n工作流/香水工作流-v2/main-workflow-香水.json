@@ -1,0 +1,497 @@
+{
+  "name": "main-workflow-香水",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "perfume-daily",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e1760d01-1f3c-40bf-8ff7-2b5617e7046e",
+      "name": "Webhook",
+      "webhookId": "perfume-daily-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 从 Webhook 请求体中提取 user_id\nconst body = $input.first().json.body || $input.first().json;\n\nconst user_id = body.user_id;\n\nif (!user_id) {\n  throw new Error('Missing required parameter: user_id');\n}\n\nreturn [{\n  json: {\n    user_id: user_id\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        0
+      ],
+      "id": "parse-user-id",
+      "name": "解析user_id"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bti2Dp4cxkvicv58",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bti2Dp4cxkvicv58",
+          "cachedResultName": "sub-workflow-新闻获取-香水"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $json.user_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        384,
+        0
+      ],
+      "id": "5156486e-59fa-4dc6-8303-a29bf866d990",
+      "name": "调用新闻获取sub-workflow"
+    },
+    {
+      "parameters": {
+        "content": "### 主工作流说明\n\n**触发方式**: Webhook POST\n**路径**: /webhook/perfume-daily\n\n**请求体示例**:\n```json\n{\n  \"user_id\": 2\n}\n```\n\n**流程**:\n1. Webhook 接收请求\n2. 解析 user_id\n3. 调用新闻获取子工作流（传递 user_id）\n4. 根据返回的 path 分流：\n   - deep_dive → 专题深度报道\n   - filter/search → 聚合新闻报道\n5. 调用新闻发行室生成 HTML 并推送到 API",
+        "height": 400,
+        "width": 320,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -496,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "4e0f6ae6-bd06-4e21-af5c-c8851af84aca",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5e9bbbd7-784d-4a7b-8c0a-a37ec2212057",
+              "leftValue": "={{ $json.path }}",
+              "rightValue": "deep_dive",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        576,
+        0
+      ],
+      "id": "54e2c5d5-071f-4695-a3cf-8d4e2568fac3",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "agQiED78gSObrE6g",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/agQiED78gSObrE6g",
+          "cachedResultName": "sub-workflow-专题深度报道-香水"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $json.user_id }}",
+            "date": "={{ $json.date }}",
+            "path": "={{ $json.path }}",
+            "news_list": "={{ $json.news_list }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "news_list",
+              "displayName": "news_list",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "array",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        -112
+      ],
+      "id": "2194a944-71f4-4e35-8d25-f28d299e2ed0",
+      "name": "调用专题深度报道sub-workflow"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "wfdq8dpv4A9Epz85",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/wfdq8dpv4A9Epz85",
+          "cachedResultName": "sub-workflow-聚合新闻报道-香水"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $json.user_id }}",
+            "date": "={{ $json.date }}",
+            "path": "={{ $json.path }}",
+            "news_list": "={{ $json.news_list }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "news_list",
+              "displayName": "news_list",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "array",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        112
+      ],
+      "id": "5fa7616f-7f7e-4cfe-9a64-9a1d697052a1",
+      "name": "调用聚合新闻报道sub-workflow"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "UCwogIwl6a41P0Z5",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/UCwogIwl6a41P0Z5",
+          "cachedResultName": "sub-workflow-新闻发行室-香水"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $json.user_id }}",
+            "date": "={{ $json.date }}",
+            "type": "={{ $json.type }}",
+            "title": "={{ $json.title }}",
+            "summary": "={{ $json.summary }}",
+            "sections": "={{ $json.sections }}",
+            "all_references": "={{ $json.all_references }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "sections",
+              "displayName": "sections",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "array",
+              "removed": false
+            },
+            {
+              "id": "all_references",
+              "displayName": "all_references",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": false,
+              "display": true,
+              "type": "array",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        0
+      ],
+      "id": "42c731c6-709a-4934-b37b-3f4f95fd1e9f",
+      "name": "新闻发行室-sub-workflow"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Daily brief generated successfully\",\n  \"user_id\": {{ $json.user_id || 'null' }},\n  \"date\": \"{{ $json.date || '' }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1280,
+        0
+      ],
+      "id": "respond-webhook",
+      "name": "响应Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "解析user_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析user_id": {
+      "main": [
+        [
+          {
+            "node": "调用新闻获取sub-workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "调用新闻获取sub-workflow": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "调用专题深度报道sub-workflow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "调用聚合新闻报道sub-workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "调用专题深度报道sub-workflow": {
+      "main": [
+        [
+          {
+            "node": "新闻发行室-sub-workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "调用聚合新闻报道sub-workflow": {
+      "main": [
+        [
+          {
+            "node": "新闻发行室-sub-workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "新闻发行室-sub-workflow": {
+      "main": [
+        [
+          {
+            "node": "响应Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "944b7f8c-0246-4e54-b824-9f37ad1d5184",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e4b148fb6af9147e49cbe60ce5685298537a14a32f5b669710ba60dc2023fa70"
+  },
+  "id": "GFvXwpWCIZlbGheE",
+  "tags": []
+}

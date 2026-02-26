@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  fusion:
+    build: .
+    container_name: fusion
+    restart: always
+    ports:
+      - "8085:8080"
+    volumes:
+      - fusion_data:/data
+    environment:
+      - DB=/data/fusion.db
+      - PASSWORD=fusion
+      - API_TOKEN=${API_TOKEN:-utoo-n8n-secret-token-2026}
+      - SECURE_COOKIE=false
+    networks:
+      - signal-network
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    restart: always
+    ports:
+      - "5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    environment:
+      - N8N_SECURE_COOKIE=false
+      - WEBHOOK_URL=https://n8n.utoo-design.site
+    networks:
+      - signal-network
+
+volumes:
+  fusion_data:
+  n8n_data:
+
+networks:
+  signal-network:
+    driver: bridge

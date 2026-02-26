@@ -1,0 +1,805 @@
+{
+  "name": "sub-workflow-新闻获取-电商",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "b312140e-d82a-4f41-9332-2e40ee37f7df",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        288,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=http://host.docker.internal:8085/api/v1/items?page=1&page_size=200&pub_date_after={{ new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        464,
+        192
+      ],
+      "id": "a0147008-4236-4cd8-a190-d85f3e00b125",
+      "name": "获取RSS内容",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "xaSmK6haxArXKP5V",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "48800663-77f5-4b30-919c-96eb69ef5bb0",
+              "leftValue": "={{ $json.total }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        192
+      ],
+      "id": "9a43e985-43ee-4a76-a3d0-93665575d761",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "batchSize": 10,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1072,
+        512
+      ],
+      "id": "44ef4580-dc19-4a5e-b595-a74d91d8b9ca",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-haiku-4.5",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        752
+      ],
+      "id": "d805faf5-0ab4-4b53-8d29-840f7143edb1",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 将 items 数组展开为多个独立项\nconst items = $input.first().json.items;\n\nreturn items.map(item => ({\n  json: item\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        432
+      ],
+      "id": "91b3b193-5d04-49a4-a7a6-56774489370f",
+      "name": "提取item数据"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 提取当前批次所有 item 的 ID，用于批量获取详情\nconst items = $input.all();\nconst ids = items.map(item => item.json.id).join(',');\n\nreturn [{\n  json: {\n    ids: ids,\n    count: items.length\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        592
+      ],
+      "id": "0cbed70f-dd6d-49a4-a7cd-0e1524727f0b",
+      "name": "提取批次ID"
+    },
+    {
+      "parameters": {
+        "url": "=http://host.docker.internal:8085/api/v1/items/batch?ids={{ $json.ids }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1376,
+        592
+      ],
+      "id": "8d0d7980-2b15-409c-8bef-60846260dc7c",
+      "name": "批量获取内容详情",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "xaSmK6haxArXKP5V",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.text;\n\n// 提取 JSON\nlet jsonStr = text;\nif (text.includes('```json')) {\n  jsonStr = text.match(/```json\\s*([\\s\\S]*?)\\s*```/)?.[1] || text;\n} else if (text.includes('```')) {\n  jsonStr = text.match(/```\\s*([\\s\\S]*?)\\s*```/)?.[1] || text;\n}\n\nconst result = JSON.parse(jsonStr.trim());\n\n// 按分数排序（高到低）\nconst sorted = result.selected.sort((a, b) => b.score - a.score);\n\nreturn [{ \n  json: { \n    selected: sorted,\n    ids: sorted.map(item => item.id).join(','), \n    count: sorted.length \n  } \n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1808,
+        720
+      ],
+      "id": "2228935d-31d1-4979-91a7-0fb27842e419",
+      "name": "解析筛选结果"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=你是香水行业情报分析师。请完成以下两个任务：\n\n## 任务1: 筛选相关内容\n从输入的RSS新闻中，筛选出与香水行业相关的内容。\n\n**保留**:\n- 香水/香氛新品发布\n- 品牌商业动态（收购、合并、投资、战略合作）\n- 市场数据与趋势分析\n- 行业重要人物动态（集团高管、品牌创意总监等有市场影响力的人物）\n- 品牌战略（市场扩张、渠道布局、品牌重塑）\n- 行业政策法规\n\n**排除**:\n- 个人评测、开箱、使用心得\n- 促销折扣、优惠活动\n- 调香师创作理念、访谈（除非涉及重大人事变动）\n- 原料知识科普、香料特性介绍\n- 与香水无关的美妆护肤内容\n- 内容重复的新闻\n\n## 任务2: 重要性打分 (1-10分)\n\n**第一梯队 (9-10分) - 行业必读**:\n- 行业格局变化：集团收购、品牌合并、重大投资\n- 政策法规：行业新规、原料禁用、市场准入政策\n- 年度/季度趋势报告：权威媒体总结、市场数据报告\n- 关键人物动态：集团CEO、品牌创意总监等高层变动\n\n**第二梯队 (7-8分) - 重点关注**:\n- 国际头部奢侈品集团旗下品牌的重要新品或战略动态\n- 品牌战略：市场扩张、渠道布局、品牌重塑\n- 市场数据：销售排名、增长数据、消费者趋势\n\n**第三梯队 (5-6分) - 值得了解**:\n- 中型美妆集团旗下品牌动态\n- 知名高端小众品牌新品\n- 行业展会、颁奖活动报道\n\n**第四梯队 (3-4分) - 一般资讯**:\n- 独立小众品牌、区域性品牌动态\n- 常规产品线更新（经典款延伸、季节限定）\n- 品牌科普、推荐类内容\n\n**第五梯队 (1-2分) - 低优先级**:\n- 调香师访谈、创作理念\n- 原料知识科普\n- 促销信息、门店开业\n\n## 输入内容\n{{ JSON.stringify($json.items.map(item => ({id: item.id, title: item.title, content: item.content ? item.content.substring(0, 500) : '', source: item.feed.name})), null, 2) }}\n\n## 输出格式 (严格JSON，不要输出其他内容)\n{\n  \"selected\": [\n    {\n      \"id\": 123,\n      \"title\": \"新闻标题\",\n      \"source\": \"来源名称\",\n      \"score\": 9,\n      \"reason\": \"一句话说明为什么重要\"\n    }\n  ]\n}\n\n注意：\n- selected 数组按 score 从高到低排序\n- 只保留与香水行业相关的内容\n- 只输出JSON，不要markdown代码块",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.8,
+      "position": [
+        1536,
+        592
+      ],
+      "id": "6b49488e-f274-4324-9ebd-29dc37f598ec",
+      "name": "AI内容筛选",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allItems = $input.all();\n\n// 汇总所有批次的筛选结果\nconst allSelected = allItems.flatMap(item => item.json.selected || []);\n\n// 按 score 从高到低排序\nconst sorted = allSelected.sort((a, b) => b.score - a.score);\n\n// 测试阶段：只取 Top 3（正式环境改回 10）\nconst TOP_N = 10;  // TODO: 正式环境改为 10\nconst topN = sorted.slice(0, TOP_N);\nconst topNIds = topN.map(s => s.id);\n\nreturn [{ \n  json: { \n    date: new Date().toISOString().split('T')[0],\n    total_filtered: sorted.length,\n    top_count: topN.length,\n    all_ranked: sorted,\n    top: topN,\n    top_ids: topNIds.join(',')\n  } \n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        496
+      ],
+      "id": "fd39712e-bde7-4178-953f-dd106a193eec",
+      "name": "汇总筛选结果提取top_N"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 将 items 数组展开为多个独立项\nconst items = $input.first().json.items;\n\nreturn items.map(item => ({\n  json: item\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        64
+      ],
+      "id": "b7e6bca0-0b92-44f8-984b-1dac9e9bc44d",
+      "name": "提取item数据1"
+    },
+    {
+      "parameters": {
+        "url": "=http://host.docker.internal:8085/api/v1/items/batch?ids={{ $json.ids }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1184,
+        64
+      ],
+      "id": "0e2b12c4-05d5-4369-b650-94ee274a03b7",
+      "name": "批量获取内容详情1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "xaSmK6haxArXKP5V",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=你是香水行业情报策略分析师。今日RSS新闻较少，需决定处理策略。\n\n## 今日内容\n{{ $json.items.map((item, index) => `\n### ${index + 1}. ${item.title}\n- ID: ${item.id}\n- 来源: ${item.feed?.name || '未知'}\n- 摘要: ${(item.content || '').substring(0, 300)}\n`).join('\\n') }}\n\n## 决策标准\n\n**选择 deep_dive** - 存在高价值内容可做专题：\n- 重大事件（收购、合并、人事变动、政策法规）\n- 头部品牌战略动态\n- 可延展分析的趋势话题（新原料等）\n\n**选择 search** - 内容价值不足：\n- 全是常规新品/评测\n- 缺乏深度挖掘空间\n- 信息同质化\n\n## 输出（严格JSON，无其他内容）\n{\n  \"strategy\": \"deep_dive\",\n  \"target_id\": 7598,\n  \"direction\": \"建议调研方向\"\n}\n\n或\n\n{\n  \"strategy\": \"search\",\n  \"target_id\": null,\n  \"direction\": null\n}\n\n注意：target_id 是数字类型，不是字符串。如有多条高价值内容，选最具延展性的一条。",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.8,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "011e6c6e-d691-4185-8387-1d0bea3a21c8",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-haiku-4.5",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        160
+      ],
+      "id": "78ea7fe7-6af6-438b-9f34-efff3b6337a6",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 提取当前批次所有 item 的 ID，用于批量获取详情\nconst items = $input.all();\nconst ids = items.map(item => item.json.id).join(',');\n\nreturn [{\n  json: {\n    ids: ids,\n    count: items.length\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        64
+      ],
+      "id": "8a01182b-b474-49df-97c6-235535e297df",
+      "name": "提取批次ID1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.text;\n\n// 提取 JSON（处理可能的 markdown 代码块）\nlet jsonStr = text;\nif (text.includes('```json')) {\n  jsonStr = text.match(/```json\\s*([\\s\\S]*?)\\s*```/)?.[1] || text;\n} else if (text.includes('```')) {\n  jsonStr = text.match(/```\\s*([\\s\\S]*?)\\s*```/)?.[1] || text;\n}\n\nlet result;\ntry {\n  result = JSON.parse(jsonStr.trim());\n} catch (e) {\n  // JSON 解析失败，尝试正则提取关键字段\n  const strategyMatch = jsonStr.match(/\"strategy\"\\s*:\\s*\"(deep_dive|search)\"/);\n  const targetIdMatch = jsonStr.match(/\"target_id\"\\s*:\\s*(\\d+|null)/);\n  const directionMatch = jsonStr.match(/\"direction\"\\s*:\\s*\"([^\"]+)\"/);\n  \n  result = {\n    strategy: strategyMatch?.[1] || 'search',  // 默认走搜索\n    target_id: targetIdMatch?.[1] === 'null' ? null : parseInt(targetIdMatch?.[1]) || null,\n    direction: directionMatch?.[1] || null\n  };\n}\n\n// 字段校验与默认值\nconst strategy = ['deep_dive', 'search'].includes(result.strategy) ? result.strategy : 'search';\nconst target_id = (strategy === 'deep_dive' && typeof result.target_id === 'number') ? result.target_id : null;\nconst direction = (strategy === 'deep_dive' && result.direction) ? result.direction : null;\n\n// 如果选了 deep_dive 但没有 target_id，降级为 search\nconst finalStrategy = (strategy === 'deep_dive' && !target_id) ? 'search' : strategy;\n\nreturn [{\n  json: {\n    strategy: finalStrategy,\n    target_id: finalStrategy === 'deep_dive' ? target_id : null,\n    direction: finalStrategy === 'deep_dive' ? direction : null,\n    _parse_fallback: !result.strategy  // 标记是否用了降级解析\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1616,
+        0
+      ],
+      "id": "0bed9373-6f97-45dc-b0f2-b2584e4b6b76",
+      "name": "解析策略结果"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f9e698bb-6790-49c2-a604-e175b118db13",
+              "leftValue": "={{ $json.strategy }}",
+              "rightValue": "=deep_dive",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1760,
+        0
+      ],
+      "id": "7bfd71bc-f965-4ecf-b83f-67a7ca408928",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "==今日RSS源的香水相关新闻不足10条，需要你通过网络搜索补充**当日**行业资讯。\n\n## 关键时间信息\n- 今日日期：{{ $now.format('YYYY-MM-DD') }}\n- 昨日日期：{{ $now.minus(1, 'days').format('YYYY-MM-DD') }}\n- 可接受范围：{{ $now.minus(2, 'days').format('YYYY-MM-DD') }} 至今\n\n## 已有的RSS新闻标题（避免重复）\n{{ JSON.stringify($('获取RSS内容').first().json.items.slice(0, 5).map(i => i.title)) }}\n\n\n## 搜索任务\n\n### 1. 中东市场搜索（必须执行，至少5次）\n- \"Dubai perfume news {{ $now.format('MMMM YYYY') }}\"\n- \"UAE fragrance market {{ $now.format('YYYY') }}\"\n- \"Saudi Arabia perfume industry\"\n- \"Arabian Oud news today\"\n- \"Middle East luxury fragrance\"\n- \"Gulf perfume market {{ $now.format('MMMM') }}\"\n- \"Oud industry news {{ $now.format('YYYY') }}\"\n- \"عطر الشرق الأوسط\" (阿拉伯语搜索)\n\n### 2. 中东品牌定向搜索（选择2-3个）\n- \"Ajmal Perfumes news\"\n- \"Rasasi fragrance {{ $now.format('YYYY') }}\"\n- \"Swiss Arabian new release\"\n- \"Lattafa perfume news\"\n- \"Paris Gallery fragrance\"\n\n### 3. 国际品牌中东动态（选择1-2个）\n- \"Chanel Middle East fragrance\"\n- \"Dior perfume Dubai\"\n- \"LVMH Gulf region beauty\"\n\n### 4. 全球香水新闻（补充）\n- \"perfume industry news today\"\n- \"fragrance brand acquisition {{ $now.format('YYYY') }}\"\n- \"香水 新闻 {{ $now.format('YYYY年M月') }}\"\n\n## 搜索优先级\n1. 中东地区新闻优先（目标：至少50%来自中东）\n2. Oud/沉香相关内容加分\n3. 国际品牌的中东扩张新闻\n4. 全球重大行业动态\n\n## 时效性要求（严格执行）\n1. 每条新闻必须有明确的时效性信号\n2. 无法确认日期的内容直接丢弃\n3. pub_date 字段必须填写，格式 YYYY-MM-DD\n4. freshness_signal 字段说明判断依据\n\n## 目标\n- 收集5～8条候选新闻\n- 确保全部是48小时内的新鲜内容\n- 标注每条新闻的地区（middle_east/global）\n",
+        "options": {
+          "systemMessage": "你是香水行业情报搜索专员，负责在RSS新闻不足时通过网络搜索补充**当日**行业资讯。\n\n## 核心原则\n**时效性优先**：只收集过去24-48小时内发布的新闻，拒绝过期内容。\n\n## 搜索范围\n\n### 重点关注：中东地区（优先级最高）\n- 阿联酋/迪拜香水市场动态\n- 沙特阿拉伯香水消费趋势\n- 卡塔尔、科威特、巴林等海湾国家香水市场\n- 中东本土香水品牌（Arabian Oud、Ajmal、Rasasi、Swiss Arabian、Lattafa等）\n- 中东香水零售商（Paris Gallery、Faces、Sephora Middle East等）\n- 中东香水展会（Beautyworld Middle East等）\n- Oud/沉香相关新闻\n- Bakhoor/熏香市场动态\n- 中东奢侈品消费与香水关联\n\n### 核心领域（全球视角）\n- 香水/香氛行业新闻\n- 国际品牌在中东的扩张/合作\n- 香水新品发布（尤其是针对中东市场的产品线）\n\n### 扩展领域\n- 奢侈品美妆集团动态（LVMH、雅诗兰黛、Puig、科蒂等）\n- 高端美妆行业并购/投资\n- 香精香料/原料供应链（尤其是Oud、玫瑰等中东常用原料）\n\n## 时效性判断\n\n**必须包含**（以下任一条件）：\n- 明确标注发布日期在48小时内\n- 标题/内容包含\"今日\"、\"昨日\"、\"本周\"等时间标识\n- 描述正在发生或刚发生的事件\n\n**必须排除**：\n- 无法确认发布日期的内容\n- 明确是旧闻（超过3天）\n- 常青内容（科普、指南、榜单回顾）\n\n## 相关性判断\n\n**直接相关**（优先）：\n- 中东地区香水市场新闻\n- 香水/香氛新品发布\n- 香水品牌商业动态\n- 香水行业人事变动\n- Oud/沉香产业链新闻\n\n**间接相关**（可作为补充）：\n- 国际品牌中东战略\n- 美妆集团财报中的香水/中东板块\n- 中东奢侈品消费趋势\n\n**排除**：\n- 纯护肤/彩妆新闻（无香水关联）\n- 个人博客评测/开箱\n- 促销折扣/电商活动\n\n## 输出格式\n\n严格输出JSON，不要markdown代码块：\n{\n  \"items\": [\n    {\n      \"title\": \"新闻标题\",\n      \"content\": \"新闻摘要（200字以内）\",\n      \"source_url\": \"来源链接\",\n      \"source_name\": \"来源名称\",\n      \"relevance\": \"direct/indirect\",\n      \"region\": \"middle_east/global\",\n      \"pub_date\": \"YYYY-MM-DD格式，必须是近48小时\",\n      \"freshness_signal\": \"判断时效性的依据\"\n    }\n  ],\n  \"search_summary\": {\n    \"queries_used\": [\"搜索词列表\"],\n    \"total_scanned\": 数字,\n    \"middle_east_count\": 中东相关新闻数量,\n    \"selected_count\": 最终选中数量\n  }\n}\n",
+          "maxIterations": 20
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2000,
+        160
+      ],
+      "id": "63a0c525-4fa2-42a0-874c-2762a1b172c7",
+      "name": "AI Agent",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-haiku-4.5",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        320
+      ],
+      "id": "661375c1-4963-4771-9814-04034fe49192",
+      "name": "OpenRouter Chat Model2",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {
+          "max_results": 20
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        320
+      ],
+      "id": "371b77a7-c5d7-4dfa-8472-651e99b83709",
+      "name": "Search in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "eCyzL4Gc0dyyav7o",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = $input.first().json.output || $input.first().json.text || '';\n\nlet jsonStr = output;\nif (output.includes('```')) {\n  jsonStr = output.match(/```(?:json)?\\s*([\\s\\S]*?)\\s*```/)?.[1] || output;\n}\n\nlet result;\ntry {\n  result = JSON.parse(jsonStr.trim());\n} catch (e) {\n  return [{\n    json: {\n      items: [],\n      total: 0,\n      _source: 'web_search',\n      _error: 'JSON parse failed'\n    }\n  }];\n}\n\nconst items = result.items || [];\nconst today = new Date();\nconst twoDaysAgo = new Date(today.getTime() - 48 * 60 * 60 * 1000);\n\n// 过滤并转换格式\nconst validItems = items\n  .filter(item => {\n    if (!item.pub_date) return false;\n    const pubDate = new Date(item.pub_date);\n    return pubDate >= twoDaysAgo;\n  })\n  .map((item, index) => ({\n    id: -(index + 1),\n    title: item.title,\n    content: item.content,\n    link: item.source_url,\n    pub_date: item.pub_date,\n    feed: { \n      name: item.source_name || '网络搜索'\n    },\n    _from_search: true,\n    _relevance: item.relevance || 'direct',\n    _region: item.region || 'global',\n    _freshness_signal: item.freshness_signal\n  }));\n\n// 统计中东新闻数量\nconst middleEastCount = validItems.filter(i => i._region === 'middle_east').length;\n\nreturn [{\n  json: {\n    items: validItems,\n    total: validItems.length,\n    middle_east_count: middleEastCount,\n    _source: 'web_search',\n    _search_summary: result.search_summary || {},\n    _filtered_stale: items.length - validItems.length\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2304,
+        160
+      ],
+      "id": "52af6feb-e139-4d35-bc4e-e9711d6c97fb",
+      "name": "解析搜索结果"
+    },
+    {
+      "parameters": {
+        "url": "=http://host.docker.internal:8085/api/v1/items/batch?ids={{ $json.top_ids }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2080,
+        496
+      ],
+      "id": "0d486697-c037-409d-a6ff-922e10080166",
+      "name": "批量获取内容详情2",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "xaSmK6haxArXKP5V",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 节点名称：格式化筛选结果\n// 输入：批量获取筛选详情 (HTTP Request)\n// 引用：汇总筛选结果提取top_N (获取 score/reason)\n\nconst today = new Date().toISOString().split('T')[0];\n\n// 获取 HTTP 返回的完整内容\nconst httpResponse = $input.first().json;\nconst detailItems = httpResponse.items || httpResponse || [];\n\n// 获取之前的筛选结果（包含 score 和 reason）\nconst topNData = $('汇总筛选结果提取top_N').first().json;\nconst topList = topNData.top || [];\n\n// 建立 id -> score/reason 的映射\nconst scoreMap = {};\ntopList.forEach(item => {\n  scoreMap[item.id] = {\n    score: item.score,\n    reason: item.reason\n  };\n});\n\n// 转换为统一格式\nconst newsList = detailItems.map(item => ({\n  id: String(item.id),\n  title: item.title || '',\n  content: item.content || '',\n  link: item.link || item.url || '',\n  pub_date: item.pub_date ? item.pub_date.split('T')[0] : today,\n  source: item.feed?.name || item.source || '',\n  from: 'rss'\n}));\n\n// 按照原来的 score 排序（保持 top_N 的顺序）\nconst sortedList = newsList.sort((a, b) => {\n  const scoreA = scoreMap[parseInt(a.id)]?.score || 0;\n  const scoreB = scoreMap[parseInt(b.id)]?.score || 0;\n  return scoreB - scoreA;\n});\n\nreturn [{\n  json: {\n    date: today,\n    path: 'filter',\n    news_list: sortedList,\n    summary: {\n      total: sortedList.length,\n      from_rss: sortedList.length,\n      from_search: 0\n    }\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2512,
+        384
+      ],
+      "id": "a659f440-ff02-458b-a72b-61baa0749b79",
+      "name": "格式化筛选结果"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 格式化搜索结果 - 路径B\nconst today = new Date().toISOString().split('T')[0];\n\n// 获取搜索结果（从\"解析搜索结果\"节点，已经是解析好的格式）\nconst searchData = $input.first().json;\nconst searchItems = searchData.items || [];\n\n// 获取RSS数据（通过引用原节点）\nlet rssItems = [];\ntry {\n  const rssResponse = $('获取RSS内容').first().json;\n  rssItems = rssResponse.items || rssResponse || [];\n} catch (e) {\n  rssItems = [];\n}\n\n// 转换搜索结果（已经是标准格式，只需调整字段）\nconst searchNewsList = searchItems.map(item => ({\n  id: String(item.id),\n  title: item.title || '',\n  content: item.content || '',\n  link: item.link || '',\n  pub_date: item.pub_date ? item.pub_date.split('T')[0] : today,\n  source: item.feed?.name || '网络搜索',\n  from: 'search'\n}));\n\n// 转换RSS（取前5条补充，content留空因为列表API不返回content）\nconst rssNewsList = rssItems.slice(0, 5).map(item => ({\n  id: String(item.id),\n  title: item.title || '',\n  content: '',  // 列表端点不返回content，留空\n  link: item.link || '',\n  pub_date: item.pub_date ? item.pub_date.split('T')[0] : today,\n  source: item.feed?.name || item.source || '',\n  from: 'rss'\n}));\n\n// 合并：搜索优先 + RSS补充\nconst allNews = [...searchNewsList, ...rssNewsList];\n\nreturn [{\n  json: {\n    date: today,\n    path: 'search',\n    news_list: allNews,\n    summary: {\n      total: allNews.length,\n      from_rss: rssNewsList.length,\n      from_search: searchNewsList.length\n    }\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2512,
+        160
+      ],
+      "id": "ec39d90b-e452-47b4-8795-3a23727ae45a",
+      "name": "格式化搜索结果"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 格式化深度研究结果 - 路径C\nconst today = new Date().toISOString().split('T')[0];\n\n// 从\"解析策略结果\"获取数据\nconst strategyData = $input.first().json;\nconst targetId = strategyData.target_id;\nconst direction = strategyData.direction || '';\n\n// 从\"批量获取内容详情1\"获取目标新闻的基本信息\nlet targetNews = null;\ntry {\n  const detailResponse = $('批量获取内容详情1').first().json;\n  const detailItems = detailResponse.items || detailResponse || [];\n  targetNews = detailItems.find(item => item.id === targetId) || detailItems[0];\n} catch (e) {\n  targetNews = null;\n}\n\n// 构建统一格式输出\nconst newsItem = {\n  id: String(targetId),\n  title: targetNews?.title || '',\n  content: direction,  // ← 关键：用 AI 建议的调研方向作为 content\n  link: targetNews?.link || '',\n  pub_date: targetNews?.pub_date ? targetNews.pub_date.split('T')[0] : today,\n  source: targetNews?.feed?.name || '',\n  from: 'rss'\n};\n\nreturn [{\n  json: {\n    date: today,\n    path: 'deep_dive',\n    news_list: [newsItem],\n    summary: {\n      total: 1,\n      from_rss: 1,\n      from_search: 0\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2512,
+        -80
+      ],
+      "id": "2d45a7ab-9a9f-487a-99de-2a7002f0da68",
+      "name": "格式化深度调研结果"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2736,
+        176
+      ],
+      "id": "f37bdefd-00c0-4806-a19f-a3256ae1ae75",
+      "name": "空节点：返回主流程",
+      "disabled": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "获取RSS内容",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取RSS内容": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "汇总筛选结果提取top_N",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "提取批次ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI内容筛选",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "提取item数据": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "提取批次ID": {
+      "main": [
+        [
+          {
+            "node": "批量获取内容详情",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "批量获取内容详情": {
+      "main": [
+        [
+          {
+            "node": "AI内容筛选",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析筛选结果": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI内容筛选": {
+      "main": [
+        [
+          {
+            "node": "解析筛选结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "提取item数据1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "提取item数据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "提取item数据1": {
+      "main": [
+        [
+          {
+            "node": "提取批次ID1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "批量获取内容详情1": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "提取批次ID1": {
+      "main": [
+        [
+          {
+            "node": "批量获取内容详情1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "解析策略结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析策略结果": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "格式化深度调研结果",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "解析搜索结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析搜索结果": {
+      "main": [
+        [
+          {
+            "node": "格式化搜索结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "汇总筛选结果提取top_N": {
+      "main": [
+        [
+          {
+            "node": "批量获取内容详情2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "批量获取内容详情2": {
+      "main": [
+        [
+          {
+            "node": "格式化筛选结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "格式化深度调研结果": {
+      "main": [
+        [
+          {
+            "node": "空节点：返回主流程",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "格式化搜索结果": {
+      "main": [
+        [
+          {
+            "node": "空节点：返回主流程",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "格式化筛选结果": {
+      "main": [
+        [
+          {
+            "node": "空节点：返回主流程",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Shanghai",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "6069c8e4-7fe5-471d-b6ad-6cd61b70aac4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e4b148fb6af9147e49cbe60ce5685298537a14a32f5b669710ba60dc2023fa70"
+  },
+  "id": "yaM9or5fIQx4Pw21",
+  "tags": [
+    {
+      "updatedAt": "2026-01-06T03:47:59.890Z",
+      "createdAt": "2026-01-06T03:47:59.890Z",
+      "id": "QdEcio0DM1NU7In2",
+      "name": "sub-workflow"
+    }
+  ]
+}

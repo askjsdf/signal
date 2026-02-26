@@ -1,0 +1,265 @@
+{
+  "name": "main-workflow-电商",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1916eedc-7390-41ab-bb9f-8d4810869c13",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bti2Dp4cxkvicv58",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bti2Dp4cxkvicv58",
+          "cachedResultName": "sub-workflow-新闻获取"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        192,
+        0
+      ],
+      "id": "688ebab3-29ce-48df-b2c8-06ec8ea09e90",
+      "name": "调用新闻获取sub-workflow"
+    },
+    {
+      "parameters": {
+        "content": "### 新闻获取sub-workflow输出\n{\n  \"date\": \"2026-01-06\",\n  \"path\": \"filter | search | deep_dive\",\n  \"news_list\": [\n    {\n      \"id\": \"string\",\n      \"title\": \"新闻标题\",\n      \"content\": \"新闻内容/摘要\",\n      \"link\": \"原文链接\",\n      \"pub_date\": \"2026-01-06\",\n      \"source\": \"来源名称\",\n      \"from\": \"rss | search\"\n    }\n  ],\n  \"summary\": {\n    \"total\": 10,\n    \"from_rss\": 8,\n    \"from_search\": 2\n  }\n}",
+        "height": 448,
+        "width": 288,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -496,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "e6be10f3-8305-41ba-9314-0072a3c3853e",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5e9bbbd7-784d-4a7b-8c0a-a37ec2212057",
+              "leftValue": "={{ $json.path }}",
+              "rightValue": "deep_dive",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        384,
+        0
+      ],
+      "id": "6d4eeec0-5c07-4676-bcf2-fb639681af4c",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "agQiED78gSObrE6g",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/agQiED78gSObrE6g",
+          "cachedResultName": "sub-workflow-专题深度报道"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        -112
+      ],
+      "id": "b2867648-5309-4eee-8e47-f1a008243a8a",
+      "name": "调用专题深度报道sub-workflow"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "wfdq8dpv4A9Epz85",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/wfdq8dpv4A9Epz85",
+          "cachedResultName": "sub-workflow-聚合新闻报道"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        112
+      ],
+      "id": "052314b4-6281-4de8-9ba0-f2cb0098909c",
+      "name": "调用聚合新闻报道sub-workflow"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "UCwogIwl6a41P0Z5",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/UCwogIwl6a41P0Z5",
+          "cachedResultName": "sub-workflow-新闻发行室"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        896,
+        -16
+      ],
+      "id": "d7510f0d-4809-4f05-a49f-7df1bfe1ee67",
+      "name": "新闻发行室-sub-workflow"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "调用新闻获取sub-workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "调用新闻获取sub-workflow": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "调用专题深度报道sub-workflow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "调用聚合新闻报道sub-workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "调用专题深度报道sub-workflow": {
+      "main": [
+        [
+          {
+            "node": "新闻发行室-sub-workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "调用聚合新闻报道sub-workflow": {
+      "main": [
+        [
+          {
+            "node": "新闻发行室-sub-workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "c4a0b950-06eb-4c0c-8268-4be144fffe2d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e4b148fb6af9147e49cbe60ce5685298537a14a32f5b669710ba60dc2023fa70"
+  },
+  "id": "hpgiMHx2E8s9ADqx",
+  "tags": []
+}

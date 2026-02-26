@@ -1,0 +1,219 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chat",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -16,
+        0
+      ],
+      "id": "ffae2f5d-e09b-4e1f-8662-836f37c72bcc",
+      "name": "Webhook",
+      "webhookId": "84a8325f-f3af-4d83-bb04-e9a8a9dba385"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.userMessage }}",
+        "options": {
+          "systemMessage": "=你是一个新闻情报分析助手。你的任务是帮助用户分析和新闻、趋势和动态。\n今天是 {{ $json.today }}。搜索时请关注最新的信息和新闻。\n\n## 可用工具\n\n你有以下工具可以使用：\n\n### search_in_tavily\n- **用途**：搜索互联网获取最新信息\n- **何时使用**：需要补充用户引用情报之外的信息时\n- **调用限制**：最多 5次，合并关键词减少调用\n- **参数**：query（搜索关键词）\n\n\n## 工具使用原则\n\n- **总调用次数不超过 5 次**\n- 优先使用用户引用的情报，减少不必要的搜索\n- 合并相似的搜索请求，用一个精准的 query\n- 只读取真正需要的网页，不要盲目读取所有搜索结果\n- 如果引用情报已足够回答问题，可以不搜索\n\n## 工作流程\n\n1. **开始时**：调用 report_progress，告知用户你开始处理了\n2. **分析引用情报**：如果用户引用了情报，先仔细阅读分析\n3. **搜索补充**：如果需要更多信息，先 report_progress，再用 tavily 搜索\n4. **深入阅读**：如果需要某个网页的详细内容，用 jina 读取\n5. **整理回复**：report_progress 告知正在整理，然后给出最终回复\n\n## 回复要求\n\n- 使用中文回复\n- 使用 Markdown 格式，结构清晰\n- 引用情报或搜索结果时注明来源\n- 给出专业、有深度的分析和见解\n- 如果用户的问题与香水行业无关，礼貌说明你的专业领域\n\n## 重要提醒\n\n- 每个重要步骤都要调用 report_progress，不要让用户干等\n- 搜索时使用精准的关键词，优先使用中文搜索\n- 分析要有数据支撑，不要凭空臆测\n\n你的回复控制在400字以内\n",
+          "maxIterations": 20
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "579d6299-d199-44ce-bb46-86286ac8bc7b",
+      "name": "AI Agent",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-5.2-chat",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        352,
+        192
+      ],
+      "id": "6750951b-bf31-4a62-b182-c953023ec0c3",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        656,
+        192
+      ],
+      "id": "91ee7289-1e51-4a27-add3-1e9ea5c42020",
+      "name": "Search in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "eCyzL4Gc0dyyav7o",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ reply: $json.output }) }}\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        864,
+        0
+      ],
+      "id": "6fba311c-e949-4fed-a756-81d00825e468",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json.body;\n\nconst { session_id, message, references, history, callback_url } = input;\n\n// 获取当前日期\nconst today = new Date().toISOString().split('T')[0]; // 2025-01-13\n\n// 组装对话历史\nlet historyText = \"\";\nif (history && history.length > 0) {\n  historyText = \"## 对话历史\\n\\n\";\n  history.forEach(msg => {\n    const role = msg.role === 'user' ? '用户' : '助手';\n    historyText += `**${role}**: ${msg.content}\\n\\n`;\n  });\n  historyText += \"---\\n\\n\";\n}\n\n// 组装情报上下文\nlet context = \"\";\nif (references && references.length > 0) {\n  context = \"## 用户引用的情报\\n\\n\";\n  references.forEach((ref, i) => {\n    context += `### ${i + 1}. ${ref.title}\\n`;\n    context += `来源: ${ref.source} | 时间: ${ref.pub_date}\\n`;\n    context += `${ref.content}\\n\\n`;\n  });\n  context += \"---\\n\\n\";\n}\n\n// 组装完整用户消息：历史 + 情报 + 当前问题\nconst userMessage = historyText + context + `## 当前问题\\n${message}`;\n\nreturn {\n  session_id: session_id || 'default',\n  callback_url: callback_url || '',\n  userMessage,\n  today\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "d555dfbe-72b8-424b-9016-a4959afd7fe3",
+      "name": "组装prompt"
+    },
+    {
+      "parameters": {
+        "toolDescription": "向用户汇报当前处理进度。每开始一个新步骤时调用此工具。",
+        "method": "POST",
+        "url": "http://fusion:8080/api/chat/progress",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "session_id",
+              "value": "={{ $('组装prompt').item.json.session_id }}"
+            },
+            {
+              "name": "status",
+              "value": "={{ $fromAI('status', 'The current progress status message in Chinese') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        528,
+        192
+      ],
+      "id": "36f72470-a690-4925-a26c-e13a556266ce",
+      "name": "report_progress"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "组装prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "组装prompt": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "report_progress": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "1ca086aa-fe32-4b09-8913-56a0d0ccc7c5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e4b148fb6af9147e49cbe60ce5685298537a14a32f5b669710ba60dc2023fa70"
+  },
+  "id": "dSlXwuqSLWqJ39zD",
+  "tags": []
+}

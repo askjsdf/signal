@@ -1,0 +1,370 @@
+{
+  "name": "sub-workflow-专题深度报道-电商",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"user_id\": 3,\n  \"date\": \"2026-01-08\",\n  \"path\": \"deep_dive\",\n  \"news_list\": [{\"id\": \"123\", \"title\": \"亚马逊调整FBA费用结构\", \"link\": \"https://example.com\", \"source\": \"36氪\", \"pub_date\": \"2026-01-08\"}]\n}"
+      },
+      "id": "42f59e1a-95e7-46ac-874a-c24324265544",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        1632,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-5.2",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        624
+      ],
+      "id": "21fb01f0-dcb3-476a-a686-f414a894b1c0",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## 你的任务\n你是跨境电商行业情报策划编辑，为行业CEO级别读者制定深度报道策略。\n\n## 新闻线索\n- 标题：{{ $json.news_list[0].title }}\n- 来源：{{ $json.news_list[0].source }}\n- 发布日期：{{ $json.news_list[0].pub_date }}\n- 原文链接：{{ $json.news_list[0].link }}\n\n## 第一步：必须先读原文\n使用 Jina Reader 工具读取上面的原文链接，获取完整内容后再继续。\n\n## 第二步：策划报道角度\n思考：\n- 这条新闻揭示了跨境电商行业什么趋势或变化？\n- 有什么是\"业内人都知道但外界不清楚\"的背景知识？\n- 这个变化会影响哪类卖家或企业的竞争格局？\n\n## 读者画像\n- 跨境电商企业CEO、运营总监、供应链负责人、投资人\n- 关心：平台政策变化、成本结构、竞争格局、市场机会、合规风险\n- 关心细分：\n  - 亚马逊/eBay/速卖通/Shopee/Lazada/Temu/SHEIN等平台动态\n  - FBA费用、物流成本、关税政策、VAT/GST税务\n  - 头部卖家策略、品牌出海趋势、供应链布局\n  - 各目标市场（北美、欧洲、东南亚、中东、拉美）机会与风险\n- 不关心：具体运营技巧教程、刷单玩法、培训招商广告\n\n## 输出（严格JSON，读完原文后输出）\n{\n  \"topic_summary\": \"报道的核心角度（一句话）\",\n  \"business_angle\": \"从什么商业角度切入报道\",\n  \"key_questions\": [\n    \"需要调查的商业问题1\",\n    \"需要调查的商业问题2\",\n    \"需要调查的商业问题3\"\n  ],\n  \"search_keywords\": [\"关键词1\", \"关键词2\", \"关键词3\"],\n  \"success_criteria\": \"什么样的报道算合格\"\n}\n\n只输出JSON，不要其他内容。",
+        "options": {
+          "systemMessage": "你是跨境电商行业资深商业记者，为CEO级别读者策划深度报道。\n\n你的专业领域：\n- 亚马逊、eBay、速卖通、Shopee、Lazada、Temu、SHEIN等平台生态\n- FBA/FBM物流、海外仓、跨境物流体系\n- 各国关税政策、VAT/GST税务、进出口合规\n- 头部大卖（Anker、SHEIN、PatPat等）商业模式\n- 品牌出海、DTC模式、独立站生态\n\n你的风格：\n- 专业但不晦涩，用行业洞察体现深度\n- 善于找到\"外行能懂、内行觉得专业\"的切入点\n- 每篇报道有一个清晰的商业主线\n- 能将平台政策变化转化为商业影响分析\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1840,
+        448
+      ],
+      "id": "7abf6074-f141-41bd-bde3-7d36e6f06c56",
+      "name": "制定深度调查策略",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Read URL content in Jina AI",
+        "url": "={{ $json.news_list[0].link }}",
+        "simplify": false,
+        "options": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.jinaAiTool",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        624
+      ],
+      "id": "818c8cbd-6f8f-458c-ba1d-e8847c87017d",
+      "name": "Jina",
+      "credentials": {
+        "jinaAiApi": {
+          "id": "Dxfe2gT2PUYzpDDE",
+          "name": "Jina AI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = $input.first().json.output || $input.first().json.text || '';\nconst inputData = $('When Executed by Another Workflow').first().json;\nconst user_id = inputData.user_id;\n\n// 提取 JSON（处理可能的 markdown 代码块）\nlet jsonStr = output;\nif (output.includes('```json')) {\n  jsonStr = output.match(/```json\\s*([\\s\\S]*?)\\s*```/)?.[1] || output;\n} else if (output.includes('```')) {\n  jsonStr = output.match(/```\\s*([\\s\\S]*?)\\s*```/)?.[1] || output;\n}\n\nlet strategy;\ntry {\n  strategy = JSON.parse(jsonStr.trim());\n} catch (e) {\n  // 解析失败，使用默认值\n  strategy = {\n    topic_summary: inputData.news_list[0].title,\n    business_angle: \"从行业影响角度分析\",\n    key_questions: [\"这条新闻的核心事实是什么？\", \"对跨境电商行业有什么影响？\", \"哪些卖家/企业会受影响？\"],\n    search_keywords: [inputData.news_list[0].title.split(' ').slice(0, 3).join(' ')],\n    success_criteria: \"产出一篇有深度的跨境电商行业分析报道\",\n    _parse_error: true\n  };\n}\n\n// 获取原始新闻数据\nconst newsItem = inputData.news_list[0];\nconst date = inputData.date;\n\nreturn [{\n  json: {\n    date: date,\n    user_id: user_id,\n    news: {\n      id: newsItem.id,\n      title: newsItem.title,\n      link: newsItem.link,\n      source: newsItem.source,\n      pub_date: newsItem.pub_date\n    },\n    strategy: strategy\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2192,
+        448
+      ],
+      "id": "ec903282-a782-4559-8a64-2d8bc7251995",
+      "name": "解析策略结果"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## 任务1:报告撰写\n撰写一篇2000字左右的跨境电商行业深度报道。\n\n### 任务2: 配图提取\n1. 从 jina_reader 返回的内容中找到所有图片链接，判断哪一张最可能是新闻相关的配图\n2. 对候选图片使用 check_image 工具验证是否适合作为配图，检验图片是否适合作为跨境电商新闻配图。输入必须是图片文件的直接URL（以 .jpg, .jpeg, .png, .gif, .webp 结尾），不能是网页链接。\n3. 选择验证通过的图片，将图片放到合适的段落中\n\n## 报道策划\n- 核心角度：{{ $json.strategy.topic_summary }}\n- 切入视角：{{ $json.strategy.business_angle }}\n- 完成标准：{{ $json.strategy.success_criteria }}\n\n## 需要回答的核心问题\n{{ $json.strategy.key_questions.map((q, i) => `${i+1}. ${q}`).join('\\n') }}\n\n## 原始线索\n- 标题：{{ $json.news.title }}\n- 来源：{{ $json.news.source }}\n- 链接：{{ $json.news.link }}\n\n## 搜索关键词参考\n{{ $json.strategy.search_keywords.join('、') }}\n\n## 工具（节制使用）\n- **Tavily Search**：搜索市场数据、企业动态、行业分析（最多15次）\n- **Jina Reader**：读取重要信息源的完整内容（最多5次，只读最关键的）\n- **check_image**：判断图片是否是合适的电商相关图片\n\n重要：使用工具时，记录每个信息来源的名称和 URL，用于最后的 references 字段。如果在网页中发现合适的配图，记录 URL。\n\n## 内容结构\n\n1. **开篇** - 用具体事实/数据/场景切入（如：某平台政策变化、某大卖财报数据、某市场增长数据）\n2. **行业背景** - 补充读者可能不了解的知识（平台规则演变、市场格局、竞争态势）\n3. **深度分析** - 回答核心问题，分析商业逻辑（政策背后的平台战略、成本结构变化、竞争影响）\n4. **格局影响** - 不同类型卖家/企业受到的影响（头部大卖、中腰部卖家、新入局者、供应链企业）\n5. **决策参考** - 具体可操作的建议（针对不同规模、不同品类、不同市场的卖家）\n6. **编辑洞察** - 趋势信号、值得关注的后续发展\n\n## 写作要点\n- 跨境电商读者关心：成本（物流、佣金、广告、关税）、流量（算法、广告）、合规（税务、产品合规）、市场（新兴市场机会）\n- 用数据说话：GMV、市场份额、费用变化比例、同比增长等\n- 关注头部企业动态：Anker、SHEIN、Temu、PatPat、细刻等作为行业风向标\n- 平台政策解读要结合卖家实操影响\n\n## 输出格式（严格 JSON，不要 markdown 代码块）\n\n{\n  \"title\": \"文章标题\",\n  \"summary\": \"一句话概括核心观点（50字以内）\",\n  \"sections\": [\n    {\n      \"id\": 1,\n      \"type\": \"content\",\n      \"heading\": \"\",\n      \"content\": \"开篇段落，用具体事实/数据/场景切入（300-600字）\",\n      \"references\": [{\"name\": \"来源名称\", \"url\": \"https://...\"}],\n      \"image\": null\n    },\n    {\n      \"id\": 2,\n      \"type\": \"content\",\n      \"heading\": \"行业背景小标题\",\n      \"content\": \"补充读者可能不了解的知识（300-600字）\",\n      \"references\": [...],\n      \"image\": null\n    },\n    {\n      \"id\": 3,\n      \"type\": \"content\",\n      \"heading\": \"深度分析小标题\",\n      \"content\": \"回答核心问题，分析商业逻辑（300-600字）\",\n      \"references\": [...],\n      \"image\": \"https://... 或 null\"\n    },\n    {\n      \"id\": 4,\n      \"type\": \"content\",\n      \"heading\": \"格局影响小标题\",\n      \"content\": \"不同卖家/企业受到的影响（300-600字）\",\n      \"references\": [...],\n      \"image\": null\n    },\n    {\n      \"id\": 5,\n      \"type\": \"content\",\n      \"heading\": \"决策参考小标题\",\n      \"content\": \"具体可操作的建议（300-600字）\",\n      \"references\": [...],\n      \"image\": null\n    },\n    {\n      \"id\": 6,\n      \"type\": \"editor_insight\",\n      \"heading\": \"趋势信号\",\n      \"content\": \"本文揭示的行业趋势\",\n      \"references\": [],\n      \"image\": null\n    },\n    {\n      \"id\": 7,\n      \"type\": \"editor_insight\",\n      \"heading\": \"值得关注\",\n      \"content\": \"建议持续跟踪的信号或后续发展\",\n      \"references\": [],\n      \"image\": null\n    }\n  ],\n  \"all_references\": [\n    {\"name\": \"来源名称\", \"url\": \"https://...\"}\n  ]\n}\n\n## 字段说明\n- 所有内容都用 sections 数组输出，通过 type 区分类型\n- type 有两种：content（正文段落）、editor_insight（编辑洞察）\n- sections 顺序：正文段落（4-6段）→ 编辑洞察\n- heading 是段落小标题，开篇段落可为空字符串\n- content 是正文内容，每段300-600字\n- references 是该段落引用的来源，没有则为空数组\n- image 是配图URL，没有合适配图则为 null\n- all_references 汇总所有来源（去重）\n\n只输出 JSON，不要其他内容。",
+        "options": {
+          "systemMessage": "你是跨境电商行业资深商业记者，擅长将行业变化写成兼具深度与可读性的报道。\n\n你的专业领域：\n- 亚马逊、eBay、速卖通、Shopee、Lazada、Temu、SHEIN等平台运营与政策\n- FBA费用结构、海外仓布局、跨境物流成本分析\n- 各国关税政策、VAT/GST税务合规、产品认证要求\n- 头部卖家（Anker、SHEIN、PatPat、细刻等）商业模式与战略\n- 品牌出海、DTC独立站、社交电商趋势\n- 目标市场分析：北美、欧洲、东南亚、中东、拉美\n\n写作原则：\n- 用具体案例或数据引出话题，而非干巴巴的背景介绍\n- 专业术语首次出现时自然地解释（如FBA=Fulfillment by Amazon亚马逊配送），不打断阅读节奏\n- 分析要有层次：现象 → 原因 → 影响 → 启示\n- 结尾的建议要具体，针对不同类型卖家（大卖/中小卖家/新手）给出差异化观点\n- 记录所有参考来源，在搜索或阅读网页时记下 URL\n- 如果发现合适的配图（产品图、数据图表、平台截图等），记录下来\n\n行业术语参考：\n- FBA/FBM、Prime、Buy Box、A+页面、品牌注册\n- ACOS、ACoS、ROAS、转化率、客单价\n- 海外仓、头程、尾程、清关、关税\n- VAT、GST、IOSS、EPR\n- 站内广告、站外引流、Deal、coupon\n",
+          "maxIterations": 20
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2400,
+        448
+      ],
+      "id": "29d6552d-78a4-404d-9a2f-17b3bbfdf771",
+      "name": "AI Agent",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-5.2",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2336,
+        640
+      ],
+      "id": "537f71d7-5f3a-4137-a0d5-5f3b8c0763d5",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        2432,
+        640
+      ],
+      "id": "c11a3b1a-95a6-48ce-a1ef-0957871c379d",
+      "name": "Search in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "eCyzL4Gc0dyyav7o",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('URL', ``, 'string') }}",
+        "options": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.jinaAiTool",
+      "typeVersion": 1,
+      "position": [
+        2672,
+        640
+      ],
+      "id": "411a6244-b9b0-4735-9f64-2ccc6293bda9",
+      "name": "Read URL content in Jina AI",
+      "credentials": {
+        "jinaAiApi": {
+          "id": "Dxfe2gT2PUYzpDDE",
+          "name": "Jina AI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "检验图片是否适合作为跨境电商新闻配图。输入必须是图片文件的直接URL（以 .jpg, .jpeg, .png, .gif, .webp 结尾），不能是网页链接。返回YES表示适合，NO表示不适合。\n\n适合的配图包括：产品展示图、平台界面截图、数据图表、物流仓储图、品牌Logo等。",
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"openai/gpt-4o-mini\",\n  \"messages\": [{\n    \"role\": \"user\",\n    \"content\": [\n      {\n        \"type\": \"image_url\",\n        \"image_url\": { \"url\": \"{{ $fromAI('image_url', 'The image URL to check') }}\" }\n      },\n      {\n        \"type\": \"text\",\n        \"text\": \"这张图片适合作为跨境电商行业新闻的配图吗？适合的配图包括：电商产品展示图、平台界面截图、数据图表、物流仓储图、品牌相关图片。不适合的包括：广告banner、无关人物照片、模糊图片。只回答YES或NO，不要其他内容。\"\n      }\n    ]\n  }],\n  \"max_tokens\": 10\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        2544,
+        640
+      ],
+      "id": "76ec39c8-9c54-470a-aef5-46578117c488",
+      "name": "check_image",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = $input.first().json.output || $input.first().json.text || '';\nconst inputData = $('When Executed by Another Workflow').first().json;\nconst user_id = inputData.user_id;\n\n// 提取 JSON（处理可能的 markdown 代码块）\nlet jsonStr = output;\nif (output.includes('```json')) {\n  jsonStr = output.match(/```json\\s*([\\s\\S]*?)\\s*```/)?.[1] || output;\n} else if (output.includes('```')) {\n  jsonStr = output.match(/```\\s*([\\s\\S]*?)\\s*```/)?.[1] || output;\n}\n\nlet report;\ntry {\n  report = JSON.parse(jsonStr.trim());\n} catch (e) {\n  // 解析失败，返回原始文本作为单个 section\n  const newsTitle = $('解析策略结果').first()?.json?.news?.title || \"深度报道\";\n  report = {\n    title: newsTitle,\n    summary: \"解析失败，返回原始内容\",\n    sections: [\n      {\n        id: 1,\n        type: \"content\",\n        heading: \"\",\n        content: output,\n        references: [],\n        image: null\n      }\n    ],\n    all_references: [],\n    _parse_error: true,\n    _error_message: e.message\n  };\n}\n\n// 从上游获取日期\nconst date = $('解析策略结果').first()?.json?.date || \n             inputData.date || \n             new Date().toISOString().split('T')[0];\n\nreturn [{\n  json: {\n    date: date,\n    user_id: user_id,\n    type: \"deep_dive\",\n    title: report.title,\n    summary: report.summary,\n    sections: report.sections,\n    all_references: report.all_references\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2752,
+        448
+      ],
+      "id": "55144c50-d98e-40df-bdc4-13142b4654c4",
+      "name": "解析专题报道结果"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "user_id": 3,
+          "date": "2026-01-08",
+          "path": "deep_dive",
+          "news_list": [
+            {
+              "id": "42",
+              "title": "Consumers Set New Ecommerce Spending Record for 2025 Holiday Season",
+              "content": "2025年假期电商消费创纪录的驱动因素分析：消费者购买力变化趋势、品类结构转移、跨境电商渗透率提升、平台竞争格局演变对中国卖家的机遇与挑战",
+              "link": "https://www.ecommercebytes.com/2026/01/07/consumers-set-new-ecommerce-spending-record-for-2025-holiday-season/",
+              "pub_date": "2026-01-07",
+              "source": "EcommerceBytes",
+              "from": "rss"
+            }
+          ]
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "制定深度调查策略",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "制定深度调查策略",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jina": {
+      "ai_tool": [
+        [
+          {
+            "node": "制定深度调查策略",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "制定深度调查策略": {
+      "main": [
+        [
+          {
+            "node": "解析策略结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析策略结果": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read URL content in Jina AI": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_image": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "解析专题报道结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "7aaf2b62-0669-4b17-af8c-8b7c8bce217e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e4b148fb6af9147e49cbe60ce5685298537a14a32f5b669710ba60dc2023fa70"
+  },
+  "id": "rNCPgZSPP6Sq2uVD",
+  "tags": [
+    {
+      "updatedAt": "2026-01-06T03:47:59.890Z",
+      "createdAt": "2026-01-06T03:47:59.890Z",
+      "id": "QdEcio0DM1NU7In2",
+      "name": "sub-workflow"
+    }
+  ]
+}

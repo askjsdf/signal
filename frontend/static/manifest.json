@@ -1,0 +1,26 @@
+{
+	"name": "Signal 行业情报系统",
+	"short_name": "Signal",
+	"icons": [
+		{
+			"src": "/icon-192.png",
+			"type": "image/png",
+			"sizes": "192x192",
+			"purpose": "maskable any"
+		},
+		{
+			"src": "/icon-512.png",
+			"type": "image/png",
+			"sizes": "512x512",
+			"purpose": "maskable any"
+		}
+	],
+	"id": "/?source=pwa",
+	"start_url": "/",
+	"background_color": "#09090b",
+	"display": "standalone",
+	"orientation": "portrait",
+	"scope": "/",
+	"theme_color": "#000000",
+	"description": "Signal 行业情报系统"
+}

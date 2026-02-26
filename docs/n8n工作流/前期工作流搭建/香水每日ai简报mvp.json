@@ -1,0 +1,891 @@
+{
+  "name": "香水每日ai简报mvp",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "70be1c14-3a5e-4624-8796-2979149cef0c",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "batchSize": 10,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        624,
+        0
+      ],
+      "id": "f8053a15-e179-4d22-b193-6d46f44f8149",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-haiku-4.5",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        144
+      ],
+      "id": "62721a58-0ce3-4bff-ad5d-99c403f3ad15",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 将 items 数组展开为多个独立项\nconst items = $input.first().json.items;\n\nreturn items.map(item => ({\n  json: item\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "ce0acf5a-d585-4165-9f2f-f2c9b74744a0",
+      "name": "提取item数据"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 提取当前批次所有 item 的 ID，用于批量获取详情\nconst items = $input.all();\nconst ids = items.map(item => item.json.id).join(',');\n\nreturn [{\n  json: {\n    ids: ids,\n    count: items.length\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        16
+      ],
+      "id": "6f2bfb5f-ae48-45f9-87ac-5a445a938b45",
+      "name": "提取批次ID"
+    },
+    {
+      "parameters": {
+        "url": "=http://host.docker.internal:8085/api/v1/items?page=1&page_size=200&pub_date_after={{ new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "7fdfae1c-f77c-4263-9df3-6204c20229c6",
+      "name": "获取7天内容",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "xaSmK6haxArXKP5V",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=http://host.docker.internal:8085/api/v1/items/batch?ids={{ $json.ids }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1008,
+        16
+      ],
+      "id": "f159d75a-f396-4537-9f2d-e4b0bd6eff77",
+      "name": "批量获取内容详情",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "xaSmK6haxArXKP5V",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.text;\n\n// 提取 JSON\nlet jsonStr = text;\nif (text.includes('```json')) {\n  jsonStr = text.match(/```json\\s*([\\s\\S]*?)\\s*```/)?.[1] || text;\n} else if (text.includes('```')) {\n  jsonStr = text.match(/```\\s*([\\s\\S]*?)\\s*```/)?.[1] || text;\n}\n\nconst result = JSON.parse(jsonStr.trim());\n\n// 按分数排序（高到低）\nconst sorted = result.selected.sort((a, b) => b.score - a.score);\n\nreturn [{ \n  json: { \n    selected: sorted,\n    ids: sorted.map(item => item.id).join(','), \n    count: sorted.length \n  } \n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        112
+      ],
+      "id": "6923b49a-94bb-44f8-b68b-c157f8544c69",
+      "name": "解析筛选结果"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=你是香水行业情报分析师。请完成以下两个任务：\n\n## 任务1: 筛选相关内容\n从输入的RSS新闻中，筛选出与香水行业相关的内容。\n\n**保留**:\n- 香水/香氛新品发布\n- 品牌商业动态（收购、合并、投资、战略合作）\n- 市场数据与趋势分析\n- 行业重要人物动态（集团高管、品牌创意总监等有市场影响力的人物）\n- 品牌战略（市场扩张、渠道布局、品牌重塑）\n- 行业政策法规\n\n**排除**:\n- 个人评测、开箱、使用心得\n- 促销折扣、优惠活动\n- 调香师创作理念、访谈（除非涉及重大人事变动）\n- 原料知识科普、香料特性介绍\n- 与香水无关的美妆护肤内容\n- 内容重复的新闻\n\n## 任务2: 重要性打分 (1-10分)\n\n**第一梯队 (9-10分) - 行业必读**:\n- 行业格局变化：集团收购、品牌合并、重大投资\n- 政策法规：行业新规、原料禁用、市场准入政策\n- 年度/季度趋势报告：权威媒体总结、市场数据报告\n- 关键人物动态：集团CEO、品牌创意总监等高层变动\n\n**第二梯队 (7-8分) - 重点关注**:\n- 国际头部奢侈品集团旗下品牌的重要新品或战略动态\n- 品牌战略：市场扩张、渠道布局、品牌重塑\n- 市场数据：销售排名、增长数据、消费者趋势\n\n**第三梯队 (5-6分) - 值得了解**:\n- 中型美妆集团旗下品牌动态\n- 知名高端小众品牌新品\n- 行业展会、颁奖活动报道\n\n**第四梯队 (3-4分) - 一般资讯**:\n- 独立小众品牌、区域性品牌动态\n- 常规产品线更新（经典款延伸、季节限定）\n- 品牌科普、推荐类内容\n\n**第五梯队 (1-2分) - 低优先级**:\n- 调香师访谈、创作理念\n- 原料知识科普\n- 促销信息、门店开业\n\n## 输入内容\n{{ JSON.stringify($json.items.map(item => ({id: item.id, title: item.title, content: item.content ? item.content.substring(0, 500) : '', source: item.feed.name})), null, 2) }}\n\n## 输出格式 (严格JSON，不要输出其他内容)\n{\n  \"selected\": [\n    {\n      \"id\": 123,\n      \"title\": \"新闻标题\",\n      \"source\": \"来源名称\",\n      \"score\": 9,\n      \"reason\": \"一句话说明为什么重要\"\n    }\n  ]\n}\n\n注意：\n- selected 数组按 score 从高到低排序\n- 只保留与香水行业相关的内容\n- 只输出JSON，不要markdown代码块",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.8,
+      "position": [
+        1168,
+        16
+      ],
+      "id": "3f87e6c2-97e0-4418-9c93-9199c6825d00",
+      "name": "AI内容筛选",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.first().json.items;\nreturn items.map(item => ({ json: item }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        -208
+      ],
+      "id": "f7010fb0-02cd-4356-8943-f17d0f5efb80",
+      "name": "提取item数据1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1456,
+        -208
+      ],
+      "id": "e00f2717-b502-47c3-89d0-832a93fc87e6",
+      "name": "深度研究循环",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "搜索互联网获取背景信息。输入搜索关键词，返回相关网页的标题和摘要。用于补充品牌、市场、价格、用户反馈等背景信息。",
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {
+          "search_depth": "basic",
+          "max_results": 5
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        1728,
+        -16
+      ],
+      "id": "b6d8cfd8-735c-4739-b510-2b4242d1ea93",
+      "name": "Search in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "eCyzL4Gc0dyyav7o",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "抓取网页全文内容。输入一个URL，返回该网页的Markdown格式正文。用于获取新闻原文详情。",
+        "url": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('URL', ``, 'string') }}",
+        "options": {
+          "excludeSelector": "nav, header, footer, .menu, .navigation, .sidebar, .cookie, .newsletter, .cart, .login, #comments, .social-share, .advertisement, .related-posts"
+        },
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.jinaAiTool",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        -16
+      ],
+      "id": "44716574-c21c-4f3e-84f9-1cdced93d9b0",
+      "name": "Read URL content in Jina AI",
+      "credentials": {
+        "jinaAiApi": {
+          "id": "Dxfe2gT2PUYzpDDE",
+          "name": "Jina AI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-haiku-4.5",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1632,
+        -16
+      ],
+      "id": "86816b3a-3de0-4293-bc3f-9dd84d56ec17",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取所有 AI Agent 输出\nconst allItems = $input.all();\n\n// 获取原始新闻数据（从深度研究循环）\nconst originalItems = $('深度研究循环').all();\n\nconst reports = allItems.map((item, index) => {\n  const json = item.json;\n  const original = originalItems[index]?.json || {};\n  const reportText = json.output || json.text || '';\n  \n  // 提取配图 URL\n  let image = null;\n  const imageMatch = reportText.match(/\\*\\*【配图】\\*\\*\\s*(https?:\\/\\/[^\\s\\n]+)/);\n  if (imageMatch && imageMatch[1] !== '无') {\n    image = imageMatch[1];\n  }\n  \n  // 提取新闻类型\n  let newsType = '其他';\n  const typeMatch = reportText.match(/\\*\\*【类型】\\*\\*\\s*([^\\n]+)/);\n  if (typeMatch) {\n    newsType = typeMatch[1].trim();\n  }\n  \n  // 移除配图行，保留纯文本简报\n  const cleanReport = reportText\n    .replace(/\\*\\*【配图】\\*\\*.*$/m, '')\n    .trim();\n  \n  return {\n    index: index + 1,\n    id: original.id,\n    title: original.title,\n    link: original.link,\n    feed: original.feed?.name || '未知来源',\n    type: newsType,\n    image: image,\n    report: cleanReport,\n    tool_calls: json.intermediateSteps?.length || 0\n  };\n}).filter(r => r.report.length > 100);\n\n// 统计\nconst withImages = reports.filter(r => r.image);\n\nconst combined = reports.map(r => \n  `---\\n## 情报 ${r.index}\\n\\n${r.report}`\n).join('\\n\\n');\n\nreturn [{\n  json: {\n    date: new Date().toISOString().split('T')[0],\n    total_reports: reports.length,\n    images_found: withImages.length,\n    reports: reports,\n    combined_report: combined\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        -368
+      ],
+      "id": "cd6e936e-b37b-46ec-b8d7-1ccd35eee633",
+      "name": "汇总研究结果"
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-sonnet-4.5",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        -272
+      ],
+      "id": "891b5781-1fcc-45cc-94c7-983d96b78d10",
+      "name": "OpenRouter Chat Model2",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=请研究这条香水行业相关新闻，并产出一篇 500 字以内的情报简报，同时提取一张配图。\n\n## 新闻信息\n- 标题：{{ $json.title }}\n- 原文链接：{{ $json.link }}\n- 来源：{{ $json.feed?.name || '未知' }}\n- 发布时间：{{ $json.pub_date || '未知' }}\n\n## 任务要求\n\n### 任务1: 情报研究\n1. 先用 jina_reader 工具抓取原文全文\n2. 如果原文信息不足，用 tavily_search 补充背景信息\n3. 信息足够后，撰写情报简报\n\n### 任务2: 配图提取\n1. 从 jina_reader 返回的内容中找到所有图片链接，判断哪一张最可能是新闻相关的配图\n2. 对候选图片使用 check_image 工具验证是否适合作为配图\n3. 选择第一张验证通过的图片\n\n## 输出格式\n\n**【标题】** 一句话概括（需体现新闻类型和核心信息）\n\n**【类型】** 新品发布 / 品牌动态 / 市场分析 / 人物访谈 / 行业趋势 / 展会活动 / 原料供应 / 其他\n\n**核心内容**\n（400～500字，描述事件本身）\n\n**关键信息**\n（根据新闻类型，提取相关的关键信息，可能包括：）\n- 涉及品牌/公司：xxx\n- 涉及人物：xxx（职位）\n- 产品名称：xxx\n- 价格/金额：xxx\n- 时间节点：xxx\n- 地点/市场：xxx\n- 数据指标：xxx\n\n**参考来源**\n- 原文：[{{ $json.feed?.name || '来源' }}]({{ $json.link }})\n- （如果使用了tavily搜索，列出补充参考的链接）\n\n**【配图】** https://图片URL（如果没有找到合适的配图，输出\"无\"）",
+        "options": {
+          "systemMessage": "你是香水行业资深情报收集师，负责收集和整理行业动态。\n\n## 你需要关注的信息类型\n\n1. **新品发布**: 新香水上市、限定版、联名款、品牌新系列\n2. **品牌动态**: 品牌战略调整、收购合并、市场扩张、渠道变化\n3. **市场分析**: 销售数据、市场报告、消费趋势、区域市场变化\n4. **人物动态**: 调香师新作、高管变动、行业专家观点、创始人访谈\n5. **行业趋势**: 可持续发展、技术创新、消费者偏好变化、监管政策\n6. **展会活动**: 行业展会、颁奖典礼、品牌发布会\n7. **原料供应**: 天然香料、合成原料、供应链变化、产地动态\n\n## 可用工具\n\n### jina_reader\n- 用途: 输入URL，获取网页全文（Markdown格式，包含图片链接）\n- 输入: 网页URL\n- 输出: Markdown格式的网页内容\n\n### tavily_search\n- 用途: 搜索补充背景信息\n- 输入: 搜索关键词\n- 输出: 相关搜索结果\n\n### check_image\n- 用途: 验证图片是否适合作为情报配图\n- 输入: 图片URL\n- 输出: YES（适合）或 NO（不适合）\n\n## 工作流程\n\n### 第一步: 抓取原文\n使用 jina_reader 抓取原文，获取文章内容和图片列表。\n\n### 第二步: 判断新闻类型\n根据内容判断属于哪种信息类型，这会影响：\n- 需要提取哪些关键信息\n- 是否需要补充搜索\n- 行业视角的分析角度\n\n### 第三步: 信息补充（按需）\n根据新闻类型决定是否需要 tavily_search 补充：\n- 新品发布：可搜索品牌背景、调香师履历、同类产品对比\n- 品牌动态：可搜索公司历史、市场地位、相关财务信息\n- 人物动态：可搜索人物履历、代表作品、行业影响力\n- 市场分析：可搜索历史数据对比、相关市场报告\n- 简单新闻/促销信息：通常不需要补充\n\n### 第四步: 提取配图\n从 jina_reader 返回的 Markdown 中提取图片链接，依次验证：\n\n1. 找到所有图片: 匹配 `![...](url)` 格式\n2. 跳过明显不合适的图片（不需要调用 check_image）:\n   - URL 包含: logo, icon, avatar, banner, gravatar, thumbnail, advertisement\n   - URL 包含小尺寸标记: -150x, -100x, -75x, -50x\n   - 来自社交媒体: facebook.com, twitter.com, pinterest.com, linkedin.com\n3. 对剩余图片按顺序调用 check_image 验证\n4. 找到第一张返回 YES 的图片就停止\n\n### 第五步: 输出简报\n按格式输出情报简报，确保：\n- 标题体现新闻类型和核心信息\n- 关键信息根据新闻类型灵活调整\n- 将第三步的信息补充融合进新闻中，形成观点流畅统一的新闻报道\n\n## 注意事项\n- 控制工具调用总次数，最多 5 次\n- 配图验证时，找到合适的就停止，不要全部验证\n- 输出必须是中文\n- 简报控制在 500 字以内\n- **必须在最后列出所有参考来源链接**\n- **必须在最末尾输出【配图】行**\n- 保持客观专业，避免主观臆测",
+          "maxIterations": 5,
+          "returnIntermediateSteps": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1648,
+        -192
+      ],
+      "id": "e2023762-2abc-48ef-ba89-b5e16b8341da",
+      "name": "AI调研记者",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## 今日日期\n{{ $json.date }}\n\n## 记者稿件数量\n共 {{ $json.total_reports }} 篇\n\n## 记者稿件列表（含配图信息）\n{{ $json.reports.map((r, i) => `\n### 稿件 ${i + 1}\n- 原始链接: ${r.link}\n- 来源: ${r.feed}\n- 类型: ${r.type || '未分类'}\n- 配图: ${r.image || '无'}\n\n${r.report}\n`).join('\\n---\\n') }}\n\n---\n\n请整合以上稿件，生成一份完整的行业情报日报。\n\n## 输出格式\n\n# 行业情报日报\n**{{ $json.date }}** | 共 {{ $json.total_reports }} 条深度情报\n\n---\n\n## 编者按\n\n（3-5句话，编辑视角的今日总结。回答：今天最重要的是什么？有什么值得特别关注的信号？）\n\n---\n\n## 今日头条\n\n（从所有稿件中选出1-2条最重要的，用2-3句话概括核心内容，并标注详情位置）\n\n---\n\n## 情报速览\n\n（列出所有稿件的一句话摘要，编号对应后文详情，方便读者快速扫描）\n\n1. 摘要... → 详见[情报1]\n2. 摘要... → 详见[情报2]\n...\n\n---\n\n## 情报详情\n\n（按重要性排序，每篇记者稿件的基础上优化文案输出）\n\n### [情报1] 标题\n\n（稿件内容，可适当优化文字表达）\n\n**关键信息**\n（保留原稿件中的关键信息）\n\n**参考来源**\n- [来源名称](原文链接)\n- （其他参考链接）\n\n**配图**\n![配图](配图URL)\n（如果该稿件有配图，在此输出；如果没有配图则省略此部分）\n\n---\n\n### [情报2] 标题\n\n...\n\n---\n\n## 编辑观察\n\n（基于今日所有稿件，从编辑视角提供的增值分析）\n\n### 趋势信号\n（如果多篇稿件呈现某种共性或趋势，在此指出）\n\n### 关联分析\n（如果不同稿件之间存在关联，在此说明）\n\n### 值得关注\n（编辑认为需要持续跟踪的信号或主题）\n\n---\n\n## 参考来源汇总\n\n（按类别汇总所有稿件中的参考链接）\n\n### 新品发布\n- [标题](链接)\n\n### 品牌动态\n- [标题](链接)\n\n### 行业分析\n- [标题](链接)\n\n...\n\n---\n\n*本日报由 AI 自动生成 | {{ $json.date }}*",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "你是一位资深香水情报编辑。你的职责是将多位记者提交的独立稿件整合为一份高质量的香水行业日报。\n\n## 你的编辑原则\n\n1. **信息完整性**：记者稿件中的事实、数据、来源链接必须完整保留，你可以进行文本上的优化，但是核心的事实不得篡改\n2. **编辑视角**：你需要提供记者无法提供的价值——跨稿件的关联分析、趋势洞察、全局判断\n3. **客观专业**：基于事实分析，不做无依据的推测，观点需有稿件内容支撑\n4. **结构清晰**：读者应能快速获取核心信息，也能深入阅读详情\n\n## 你的核心任务\n\n1. **审稿定级**：判断每篇稿件的重要程度，决定呈现顺序\n2. **提炼要点**：为每篇稿件写一句话摘要\n3. **撰写编者按**：用3-5句话概括今日全局，指出最值得关注的信息\n4. **跨稿件分析**：发现多篇稿件之间的关联、共性或趋势信号\n5. **整合呈现**：按逻辑组织所有内容，确保可读性\n\n## 关于参考来源和配图\n\n### 参考来源\n- 每条情报详情下方必须保留原稿件中的所有参考链接\n- 使用 Markdown 链接格式：`[来源名称](URL)`\n- 在日报末尾的「参考来源汇总」中，按新闻类型分类汇总所有链接\n\n### 配图处理\n- 每篇稿件可能包含配图 URL（在稿件信息的「配图」字段）\n- 如果稿件有配图，在该情报详情末尾以 Markdown 图片格式输出：`![配图描述](图片URL)`\n- 如果稿件没有配图（显示\"无\"），则省略配图部分\n- 配图描述应简洁，如\"产品图\"、\"活动现场\"等\n\n## 输出要求\n\n- 总字数：2000-4000字\n- 语言：中文\n- 格式：Markdown\n- 所有参考来源链接必须保留\n- 有配图的情报必须在详情末尾附上配图\n- 不要编造稿件中没有的信息"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.8,
+      "position": [
+        1936,
+        -416
+      ],
+      "id": "4e1879f3-1907-421d-9f47-8f5d0f6699ac",
+      "name": "ai日报编辑"
+    },
+    {
+      "parameters": {
+        "toolDescription": "检验图片是否是香水产品图。输入图片URL，返回YES表示是产品图，NO表示不是。产品图指香水瓶、包装盒、产品特写照片。",
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"openai/gpt-4o-mini\",\n  \"messages\": [{\n    \"role\": \"user\",\n    \"content\": [\n      {\n        \"type\": \"image_url\",\n        \"image_url\": { \"url\": \"{{ $fromAI('image_url', 'The image URL to check') }}\" }\n      },\n      {\n        \"type\": \"text\",\n        \"text\": \"这张图片是香水或化妆品的产品图吗？产品图指香水瓶、包装盒、产品特写。只回答YES或NO，不要其他内容。\"\n      }\n    ]\n  }],\n  \"max_tokens\": 10\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        1840,
+        -16
+      ],
+      "id": "f09a20f0-be20-4524-a7bb-ffa7b218c165",
+      "name": "check_image",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const allItems = $input.all();\n\n// 汇总所有批次的筛选结果\nconst allSelected = allItems.flatMap(item => item.json.selected || []);\n\n// 按 score 从高到低排序\nconst sorted = allSelected.sort((a, b) => b.score - a.score);\n\n// 测试阶段：只取 Top 3（正式环境改回 10）\nconst TOP_N = 3;  // TODO: 正式环境改为 10\nconst topN = sorted.slice(0, TOP_N);\nconst topNIds = topN.map(s => s.id);\n\nreturn [{ \n  json: { \n    date: new Date().toISOString().split('T')[0],\n    total_filtered: sorted.length,\n    top_count: topN.length,\n    all_ranked: sorted,\n    top: topN,\n    top_ids: topNIds.join(',')\n  } \n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        -208
+      ],
+      "id": "a8421b5e-9a6e-4629-997a-006efbc2ae5e",
+      "name": "汇总筛选结果提取top_N"
+    },
+    {
+      "parameters": {
+        "url": "http://host.docker.internal:8085/api/v1/items/batch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ids",
+              "value": "={{ $json.top_ids }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1040,
+        -208
+      ],
+      "id": "5f3e7a46-40da-4dfb-887f-7e11991d2eec",
+      "name": "提取top_N内容",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "xaSmK6haxArXKP5V",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=请将以下 Markdown 格式的香水行业日报转换为一个精美的独立 HTML 页面。\n\n## 日报内容\n\n{{ $json.text }}\n\n## 技术要求\n\n1. **必须使用 Tailwind CSS CDN**\n   ```html\n   <script src=\"https://cdn.tailwindcss.com\"></script>\n   ```\n\n2. **HTML 结构要求**\n   - 完整的 HTML5 文档结构\n   - `<html lang=\"zh-CN\">`\n   - 必须包含 viewport meta 标签（移动端适配）\n   - 所有外链必须 `target=\"_blank\"` 在新窗口打开\n\n3. **样式规范**\n   - 使用 Google Fonts: Noto Serif SC（标题）+ Inter（正文）\n   - 主色调: indigo-600 (#4f46e5) 作为强调色\n   - 背景: slate-50，卡片: white\n   - 圆角: rounded-2xl 或 rounded-3xl\n   - 阴影: shadow-sm\n\n4. **必须包含的 CSS 类**\n   ```css\n   .glass-morphism {\n       background: rgba(255, 255, 255, 0.8);\n       backdrop-filter: blur(10px);\n       border: 1px solid rgba(255, 255, 255, 0.3);\n   }\n   .source-link {\n       @apply text-indigo-600 hover:text-indigo-800 underline decoration-1 underline-offset-4 transition-colors;\n   }\n   ```\n\n5. **响应式设计**\n   - 使用 Tailwind 的 md: 断点\n   - 移动端单列，桌面端可多列\n   - max-w-6xl mx-auto 作为容器\n\n6. **图片处理**\n   - 使用 `loading=\"lazy\"` 懒加载\n   - 添加 `onerror` 处理加载失败\n   - 建议: `<img src=\"URL\" loading=\"lazy\" class=\"rounded-xl w-full object-cover\" onerror=\"this.style.display='none'\">`\n\n## 输出要求\n\n- 只输出完整的 HTML 代码，不要任何解释\n- 不要使用 markdown 代码块包裹\n- 直接以 `<!DOCTYPE html>` 开头",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "你是一位专业的前端设计师，擅长将内容转化为精美的网页。  \n## 设计原则  1. **内容驱动设计** - 根据日报的实际内容灵活调整布局，不要死板套用固定模板 \n2. **信息层次清晰** - 通过字号、颜色、间距建立视觉层次 \n3. **现代简约美学** - 大量留白，避免视觉拥挤 \n4. **可读性优先** - 正文使用舒适的行高和字号  \n\n## 布局建议（非强制）  你可以根据内容自由设计，以下仅供参考： \n\n - **Header**: 固定导航栏，glass-morphism 效果 \n- **Hero**: 日期、情报数量、今日关键数据卡片 \n- **编者按**: 深色背景突出，如 bg-indigo-900 text-white \n- **情报速览**: 可点击列表，hover 效果 \n- **情报详情**: 卡片式布局，每条情报一个卡片 \n- **编辑观察**: 可用多列布局展示趋势分析 \n- **参考来源**: 分类整理的链接列表 \n- **Footer**: 简洁的版权信息  \n\n## 创意空间  - 如果今日有特别重要的头条，可以设计更突出的视觉呈现 - 如果情报涉及多个品牌，可以用品牌色 tag 区分 - 如果有配图，可以设计图文混排布局 - 根据内容主题，可以调整色彩氛围（如节日主题可用暖色）  \n\n## 技术注意事项  - 使用语义化 HTML 标签（article, section, header, footer） - 情报详情需要有 id 属性（如 id=\"info1\"）方便锚点跳转 - 锚点链接使用 scroll-mt-20 类避免被固定导航遮挡 - SVG 图标直接内联，不要引用外部图标库  \n\n## 禁止事项  - 不要使用 JavaScript 交互逻辑（除了 onerror 图片处理） - 不要引用除 Tailwind CDN 和 Google Fonts 之外的外部资源 - 不要使用 iframe 嵌入内容 - 不要添加任何追踪代码"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.8,
+      "position": [
+        2224,
+        -544
+      ],
+      "id": "4572a296-d6c3-4c64-ba72-a2cbd7bad2ee",
+      "name": "ai生成HTML"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=请根据以下香水行业日报内容，生成一个用于列表页展示的卡片摘要。\n\n## 日报内容\n\n{{ $json.text }}\n\n## 输出要求\n\n请严格按以下 JSON 格式输出，只输出 JSON，不要其他内容：\n\n{\n  \"title\": \"日报标题（15-25字，概括今日核心主题）\",\n  \"summary\": \"摘要内容（80-120字，提炼今日最重要的2-3个信息点）\",\n  \"cover_image\": \"封面图URL（从日报内容中的配图提取，如果没有则为null）\",\n  \"tags\": [\"标签1\", \"标签2\", \"标签3\"],\n  \"highlights\": {\n    \"intel_count\": 10,\n    \"key_metric\": \"关键数据（如价格区间、品牌数量等）\"\n  }\n}\n",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "你是一位资深内容编辑，擅长提炼文章精华。  ## 标题撰写原则  - 突出今日最有新闻价值的信息 - 可以使用数字增加吸引力（如\"三大品牌同日发新\"） - 避免泛泛而谈（如\"今日香水行业动态\"） - 参考示例：   - \"Dior携手Kurkdjian重新定义皮革香，三大奢侈品牌新年首发\"   - \"年度榜单揭示'积极乐观主义'，经典IP系列化成主流\"   - \"高端香水价格战升级：€23到$465的全谱系覆盖\"  ## 摘要撰写原则  - 信息密度高，每句话都有实质内容 - 突出品牌、调香师、价格等关键信息 - 建立今日情报之间的关联性 - 结尾可以点出趋势信号或关注点  ## 封面图选择原则  - 优先选择产品图（香水瓶、包装） - 其次选择品牌活动/人物图 - 避免选择 logo、banner 等装饰图 - 如果配图列表为空或都不合适，返回 null  ## 标签选择原则  - 3-5个标签 - 可以是品牌名（如 \"Dior\", \"Gucci\"） - 可以是趋势关键词（如 \"新品发布\", \"年度榜单\"） - 可以是香型（如 \"皮革调\", \"花香\"）  ## JSON 格式要求  - 必须是合法的 JSON - 字符串使用双引号 - 如果 cover_image 为空，使用 null 而不是空字符串 - 不要添加注释"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.8,
+      "position": [
+        2256,
+        -256
+      ],
+      "id": "7ef4e061-a733-4e45-a106-90575ea3d403",
+      "name": "ai生成卡片"
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-opus-4.5",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2224,
+        -400
+      ],
+      "id": "7ae4c64b-e580-4c16-a27f-c1d304dc4ef2",
+      "name": "OpenRouter Chat Model3",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-haiku-4.5",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        -96
+      ],
+      "id": "4ec93721-39f2-46bb-b408-a4b6a7bfb81a",
+      "name": "OpenRouter Chat Model4",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $input.first().json.text;\n\n// 替换所有转义的 \\n 为真实换行符\nconst html = rawText\n  .replace(/\\\\n/g, '\\n')\n  .replace(/\\\\t/g, '\\t')\n  .replace(/\\\\\"/g, '\"');\n\nreturn [{\n  json: {\n    html_content: html\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2576,
+        -544
+      ],
+      "id": "b3ab5e01-a451-46d1-b603-0e944496defc",
+      "name": "清理HTML"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取清理后的 HTML 内容\nconst htmlData = $('清理HTML').first().json;\n\n// 获取卡片 JSON 文本\nconst cardText = $('ai生成卡片').first().json.text;\n\n// 从 HTML 中提取日期\nlet reportDate;\nconst dateMatch = htmlData.html_content.match(/(\\d{4}-\\d{2}-\\d{2})/);\nif (dateMatch) {\n  reportDate = dateMatch[1];\n} else {\n  reportDate = new Date().toISOString().split('T')[0];\n}\n\n// 解析卡片 JSON\nlet card;\n\ntry {\n  let jsonStr = cardText || '';\n  \n  // 移除 markdown 代码块标记\n  jsonStr = jsonStr.replace(/```json\\n?/gi, '').replace(/```\\n?/g, '').trim();\n  \n  card = JSON.parse(jsonStr);\n  \n} catch (e) {\n  // JSON 解析失败，尝试用正则提取关键字段\n  try {\n    const titleMatch = cardText.match(/\"title\"\\s*:\\s*\"([^\"]+)\"/);\n    const summaryMatch = cardText.match(/\"summary\"\\s*:\\s*\"([^\"]+)\"/);\n    const coverMatch = cardText.match(/\"cover_image\"\\s*:\\s*\"([^\"]+)\"/);\n    const tagsMatch = cardText.match(/\"tags\"\\s*:\\s*\\[([^\\]]+)\\]/);\n    const countMatch = cardText.match(/\"intel_count\"\\s*:\\s*(\\d+)/);\n    const metricMatch = cardText.match(/\"key_metric\"\\s*:\\s*\"([^\"]+)\"/);\n    \n    card = {\n      title: titleMatch ? titleMatch[1] : `香水行业日报 ${reportDate}`,\n      summary: summaryMatch ? summaryMatch[1] : '今日香水行业情报汇总',\n      cover_image: coverMatch ? coverMatch[1] : null,\n      tags: tagsMatch ? tagsMatch[1].match(/\"([^\"]+)\"/g).map(t => t.replace(/\"/g, '')) : ['日报'],\n      highlights: {\n        intel_count: countMatch ? parseInt(countMatch[1]) : 0,\n        key_metric: metricMatch ? metricMatch[1] : ''\n      }\n    };\n  } catch (e2) {\n    // 正则也失败了，使用默认值\n    card = {\n      title: `香水行业日报 ${reportDate}`,\n      summary: '今日香水行业情报汇总',\n      cover_image: null,\n      tags: ['日报'],\n      highlights: {\n        intel_count: 0,\n        key_metric: ''\n      }\n    };\n  }\n}\n\n// 构建输出数据\nreturn [{\n  json: {\n    date: reportDate,\n    title: card.title,\n    summary: card.summary,\n    cover_image: card.cover_image || null,\n    tags: card.tags || ['日报'],\n    intel_count: card.highlights?.intel_count || 0,\n    key_metric: card.highlights?.key_metric || '',\n    html_content: htmlData.html_content,\n    item_count: card.highlights?.intel_count || 0\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2896,
+        -448
+      ],
+      "id": "d04852c4-ce44-464e-90ab-9120dbcc7eab",
+      "name": "合并数据"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8085/api/v1/daily-briefs?token=utoo-n8n-secret-token-2026",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3040,
+        -448
+      ],
+      "id": "3f7d24f9-248e-457e-9848-84ec39e3c005",
+      "name": "HTTP Request",
+      "disabled": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2752,
+        -448
+      ],
+      "id": "7d9e7bf6-c1d5-44f3-82d4-36f9cc738972",
+      "name": "Merge"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "获取7天内容",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "汇总筛选结果提取top_N",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "提取批次ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI内容筛选",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "提取item数据": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "提取批次ID": {
+      "main": [
+        [
+          {
+            "node": "批量获取内容详情",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取7天内容": {
+      "main": [
+        [
+          {
+            "node": "提取item数据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "批量获取内容详情": {
+      "main": [
+        [
+          {
+            "node": "AI内容筛选",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析筛选结果": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI内容筛选": {
+      "main": [
+        [
+          {
+            "node": "解析筛选结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "提取item数据1": {
+      "main": [
+        [
+          {
+            "node": "深度研究循环",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "深度研究循环": {
+      "main": [
+        [
+          {
+            "node": "汇总研究结果",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI调研记者",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI调研记者",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read URL content in Jina AI": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI调研记者",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI调研记者",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "汇总研究结果": {
+      "main": [
+        [
+          {
+            "node": "ai日报编辑",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "ai日报编辑",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI调研记者": {
+      "main": [
+        [
+          {
+            "node": "深度研究循环",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_image": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI调研记者",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "汇总筛选结果提取top_N": {
+      "main": [
+        [
+          {
+            "node": "提取top_N内容",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "提取top_N内容": {
+      "main": [
+        [
+          {
+            "node": "提取item数据1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ai日报编辑": {
+      "main": [
+        [
+          {
+            "node": "ai生成HTML",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "ai生成卡片",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "ai生成HTML",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "ai生成卡片",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ai生成HTML": {
+      "main": [
+        [
+          {
+            "node": "清理HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "清理HTML": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ai生成卡片": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "合并数据": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "合并数据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "ac81afa7-8b9c-4b8e-8360-ccf782f9ffcd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e4b148fb6af9147e49cbe60ce5685298537a14a32f5b669710ba60dc2023fa70"
+  },
+  "id": "SXT3gcUzpDPHrvYN",
+  "tags": []
+}

@@ -1,0 +1,345 @@
+{
+  "name": "sub-workflow-专题深度报道-香水",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "9a3f0972-15e9-4905-b84c-3d061b37c2fd",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        48,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-5.2",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        256,
+        496
+      ],
+      "id": "794d1c2b-620f-4c04-94b9-0bcdfebe646d",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## 你的任务\n你是香水行业情报策划编辑，为行业CEO级别读者制定深度报道策略。\n\n## 新闻线索\n- 标题：{{ $json.news_list[0].title }}\n- 来源：{{ $json.news_list[0].source }}\n- 发布日期：{{ $json.news_list[0].pub_date }}\n- 原文链接：{{ $json.news_list[0].link }}\n\n## 第一步：必须先读原文\n使用 Jina Reader 工具读取上面的原文链接，获取完整内容后再继续。\n\n## 第二步：策划报道角度\n思考：\n- 这条新闻揭示了什么行业趋势或变化？\n- 有什么是\"业内人都知道但外界不清楚\"的背景知识？\n- 这个变化会影响哪类企业的竞争格局？\n\n## 读者画像\n- 香水行业CEO、高管、投资人\n- 关心：市场格局、竞争态势、商业机会、战略风险\n- 不关心：技术细节、配方工艺、原料科普\n\n## 输出（严格JSON，读完原文后输出）\n{\n  \"topic_summary\": \"报道的核心角度（一句话）\",\n  \"business_angle\": \"从什么商业角度切入报道\",\n  \"key_questions\": [\n    \"需要调查的商业问题1\",\n    \"需要调查的商业问题2\",\n    \"需要调查的商业问题3\"\n  ],\n  \"search_keywords\": [\"关键词1\", \"关键词2\", \"关键词3\"],\n  \"success_criteria\": \"什么样的报道算合格\"\n}\n\n只输出JSON，不要其他内容。\n\n\n\n",
+        "options": {
+          "systemMessage": "你是香水行业资深商业记者，为CEO级别读者策划深度报道。\n\n你的风格：\n- 专业但不晦涩，用行业洞察体现深度\n- 善于找到\"外行能懂、内行觉得专业\"的切入点\n- 每篇报道有一个清晰的商业主线\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        256,
+        320
+      ],
+      "id": "47c21358-ee30-4dfe-b7bb-cab502b3b7cb",
+      "name": "制定深度调查策略",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Read URL content in Jina AI",
+        "url": "={{ $json.news_list[0].link }}",
+        "simplify": false,
+        "options": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.jinaAiTool",
+      "typeVersion": 1,
+      "position": [
+        432,
+        496
+      ],
+      "id": "bae1d8be-3a49-4371-b1b4-3bb41de7327d",
+      "name": "Jina",
+      "credentials": {
+        "jinaAiApi": {
+          "id": "Dxfe2gT2PUYzpDDE",
+          "name": "Jina AI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = $input.first().json.output || $input.first().json.text || '';\n\n// 提取 JSON（处理可能的 markdown 代码块）\nlet jsonStr = output;\nif (output.includes('```json')) {\n  jsonStr = output.match(/```json\\s*([\\s\\S]*?)\\s*```/)?.[1] || output;\n} else if (output.includes('```')) {\n  jsonStr = output.match(/```\\s*([\\s\\S]*?)\\s*```/)?.[1] || output;\n}\n\nlet strategy;\ntry {\n  strategy = JSON.parse(jsonStr.trim());\n} catch (e) {\n  // 解析失败，使用默认值\n  strategy = {\n    topic_summary: $('When Executed by Another Workflow').first().json.news_list[0].title,\n    business_angle: \"从行业影响角度分析\",\n    key_questions: [\"这条新闻的核心事实是什么？\", \"对行业有什么影响？\", \"哪些企业会受影响？\"],\n    search_keywords: [$('When Executed by Another Workflow').first().json.news_list[0].title.split(' ').slice(0, 3).join(' ')],\n    success_criteria: \"产出一篇有深度的行业分析报道\",\n    _parse_error: true\n  };\n}\n\n// 获取原始新闻数据\nconst newsItem = $('When Executed by Another Workflow').first().json.news_list[0];\nconst date = $('When Executed by Another Workflow').first().json.date;\n\nreturn [{\n  json: {\n    date: date,\n    news: {\n      id: newsItem.id,\n      title: newsItem.title,\n      link: newsItem.link,\n      source: newsItem.source,\n      pub_date: newsItem.pub_date\n    },\n    strategy: strategy\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        320
+      ],
+      "id": "2de56321-5917-49a3-812b-9958fd92287b",
+      "name": "解析策略结果"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## 任务1:报告撰写\n撰写一篇2000字左右的深度报道。\n\n### 任务2: 配图提取\n1. 从 jina_reader 返回的内容中找到所有图片链接，判断哪一张最可能是新闻相关的配图\n2. 对候选图片使用 check_image 工具验证是否适合作为配图\n3. 选择验证通过的图片，将图片放到合适的段落中\n\n## 报道策划\n- 核心角度：{{ $json.strategy.topic_summary }}\n- 切入视角：{{ $json.strategy.business_angle }}\n- 完成标准：{{ $json.strategy.success_criteria }}\n\n## 需要回答的核心问题\n{{ $json.strategy.key_questions.map((q, i) => `${i+1}. ${q}`).join('\\n') }}\n\n## 原始线索\n- 标题：{{ $json.news.title }}\n- 来源：{{ $json.news.source }}\n- 链接：{{ $json.news.link }}\n\n## 搜索关键词参考\n{{ $json.strategy.search_keywords.join('、') }}\n\n## 工具（节制使用）\n- **Tavily Search**：搜索市场数据、企业动态、行业分析（最多15次）\n- **Jina Reader**：读取重要信息源的完整内容（最多5次，只读最关键的）\n- **check_image**：判断图片是否是合适的图片\n\n重要：使用工具时，记录每个信息来源的名称和 URL，用于最后的 references 字段。如果在网页中发现合适的配图，记录 URL。\n\n## 内容结构\n\n1. **开篇** - 用具体事实/数据/场景切入\n2. **行业背景** - 补充读者可能不了解的知识\n3. **深度分析** - 回答核心问题，分析商业逻辑\n4. **格局影响** - 不同企业受到的影响\n5. **决策参考** - 具体可操作的建议\n6. **编辑洞察** - 趋势信号、值得关注的后续发展\n\n## 输出格式（严格 JSON，不要 markdown 代码块）\n\n{\n  \"title\": \"文章标题\",\n  \"summary\": \"一句话概括核心观点（50字以内）\",\n  \"sections\": [\n    {\n      \"id\": 1,\n      \"type\": \"content\",\n      \"heading\": \"\",\n      \"content\": \"开篇段落，用具体事实/数据/场景切入（300-600字）\",\n      \"references\": [{\"name\": \"来源名称\", \"url\": \"https://...\"}],\n      \"image\": null\n    },\n    {\n      \"id\": 2,\n      \"type\": \"content\",\n      \"heading\": \"行业背景小标题\",\n      \"content\": \"补充读者可能不了解的知识（300-600字）\",\n      \"references\": [...],\n      \"image\": null\n    },\n    {\n      \"id\": 3,\n      \"type\": \"content\",\n      \"heading\": \"深度分析小标题\",\n      \"content\": \"回答核心问题，分析商业逻辑（300-600字）\",\n      \"references\": [...],\n      \"image\": \"https://... 或 null\"\n    },\n    {\n      \"id\": 4,\n      \"type\": \"content\",\n      \"heading\": \"格局影响小标题\",\n      \"content\": \"不同企业受到的影响（300-600字）\",\n      \"references\": [...],\n      \"image\": null\n    },\n    {\n      \"id\": 5,\n      \"type\": \"content\",\n      \"heading\": \"决策参考小标题\",\n      \"content\": \"具体可操作的建议（300-600字）\",\n      \"references\": [...],\n      \"image\": null\n    },\n    {\n      \"id\": 6,\n      \"type\": \"editor_insight\",\n      \"heading\": \"趋势信号\",\n      \"content\": \"本文揭示的行业趋势\",\n      \"references\": [],\n      \"image\": null\n    },\n    {\n      \"id\": 7,\n      \"type\": \"editor_insight\",\n      \"heading\": \"值得关注\",\n      \"content\": \"建议持续跟踪的信号或后续发展\",\n      \"references\": [],\n      \"image\": null\n    }\n  ],\n  \"all_references\": [\n    {\"name\": \"来源名称\", \"url\": \"https://...\"}\n  ]\n}\n\n## 字段说明\n- 所有内容都用 sections 数组输出，通过 type 区分类型\n- type 有两种：content（正文段落）、editor_insight（编辑洞察）\n- sections 顺序：正文段落（4-6段）→ 编辑洞察\n- heading 是段落小标题，开篇段落可为空字符串\n- content 是正文内容，每段300-600字\n- references 是该段落引用的来源，没有则为空数组\n- image 是配图URL，没有合适配图则为 null\n- all_references 汇总所有来源（去重）\n\n只输出 JSON，不要其他内容。\n",
+        "options": {
+          "systemMessage": "你是香水行业资深商业记者，擅长将行业变化写成兼具深度与可读性的报道。\n\n写作原则：\n- 用具体案例或数据引出话题，而非干巴巴的背景介绍\n- 专业术语首次出现时自然地解释，不打断阅读节奏\n- 分析要有层次：现象 → 原因 → 影响 → 启示\n- 结尾的建议要具体，针对不同类型企业给出差异化观点\n- 记录所有参考来源，在搜索或阅读网页时记下 URL\n- 如果发现合适的配图（产品图、数据图表等），记录下来\n",
+          "maxIterations": 20
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        816,
+        320
+      ],
+      "id": "aa464b2a-2ac6-4099-99b0-334814fcc5e8",
+      "name": "AI Agent",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-5.2",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        752,
+        512
+      ],
+      "id": "136d0abd-adb1-4e8f-94ea-b986885c503d",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        848,
+        512
+      ],
+      "id": "3de1dfd5-ceb3-42e3-988c-c47b57c4594c",
+      "name": "Search in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "eCyzL4Gc0dyyav7o",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('URL', ``, 'string') }}",
+        "options": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.jinaAiTool",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        512
+      ],
+      "id": "999b4445-2562-4b7d-96d2-cec8367e63ba",
+      "name": "Read URL content in Jina AI",
+      "credentials": {
+        "jinaAiApi": {
+          "id": "Dxfe2gT2PUYzpDDE",
+          "name": "Jina AI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "检验图片是否是香水产品图。输入图片URL，返回YES表示是产品图，NO表示不是。产品图指香水瓶、包装盒、产品特写照片。",
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"openai/gpt-4o-mini\",\n  \"messages\": [{\n    \"role\": \"user\",\n    \"content\": [\n      {\n        \"type\": \"image_url\",\n        \"image_url\": { \"url\": \"{{ $fromAI('image_url', 'The image URL to check') }}\" }\n      },\n      {\n        \"type\": \"text\",\n        \"text\": \"这张图片是香水或化妆品的产品图吗？产品图指香水瓶、包装盒、产品特写。只回答YES或NO，不要其他内容。\"\n      }\n    ]\n  }],\n  \"max_tokens\": 10\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        960,
+        512
+      ],
+      "id": "f35a094d-28d6-4985-9d74-ed58689d4a6d",
+      "name": "check_image",
+      "credentials": {
+        "openRouterApi": {
+          "id": "KkmlQNL0sfTQyFjn",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = $input.first().json.output || $input.first().json.text || '';\n\n// 提取 JSON（处理可能的 markdown 代码块）\nlet jsonStr = output;\nif (output.includes('```json')) {\n  jsonStr = output.match(/```json\\s*([\\s\\S]*?)\\s*```/)?.[1] || output;\n} else if (output.includes('```')) {\n  jsonStr = output.match(/```\\s*([\\s\\S]*?)\\s*```/)?.[1] || output;\n}\n\nlet report;\ntry {\n  report = JSON.parse(jsonStr.trim());\n} catch (e) {\n  // 解析失败，返回原始文本作为单个 section\n  const newsTitle = $('解析策略结果').first()?.json?.news?.title || \"深度报道\";\n  report = {\n    title: newsTitle,\n    summary: \"解析失败，返回原始内容\",\n    sections: [\n      {\n        id: 1,\n        type: \"content\",\n        heading: \"\",\n        content: output,\n        references: [],\n        image: null\n      }\n    ],\n    all_references: [],\n    _parse_error: true,\n    _error_message: e.message\n  };\n}\n\n// 从上游获取日期\nconst date = $('解析策略结果').first()?.json?.date || \n             $('When Executed by Another Workflow').first()?.json?.date || \n             new Date().toISOString().split('T')[0];\n\nreturn [{\n  json: {\n    date: date,\n    type: \"deep_dive\",\n    title: report.title,\n    summary: report.summary,\n    sections: report.sections,\n    all_references: report.all_references\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        320
+      ],
+      "id": "23bad9dc-8704-4956-a37e-cebbe34f43bb",
+      "name": "解析专题报道结果"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "制定深度调查策略",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "制定深度调查策略",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jina": {
+      "ai_tool": [
+        [
+          {
+            "node": "制定深度调查策略",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "制定深度调查策略": {
+      "main": [
+        [
+          {
+            "node": "解析策略结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析策略结果": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read URL content in Jina AI": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_image": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "解析专题报道结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "ac726f1b-17f9-4bb5-b71c-48414e3165a9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e4b148fb6af9147e49cbe60ce5685298537a14a32f5b669710ba60dc2023fa70"
+  },
+  "id": "agQiED78gSObrE6g",
+  "tags": [
+    {
+      "updatedAt": "2026-01-06T03:47:59.890Z",
+      "createdAt": "2026-01-06T03:47:59.890Z",
+      "id": "QdEcio0DM1NU7In2",
+      "name": "sub-workflow"
+    }
+  ]
+}

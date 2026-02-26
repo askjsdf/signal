@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>行业情报日报 | 2026-01-04</title>
+    <style>
+        :root {
+            --primary-color: #1a1a2e;
+            --secondary-color: #16213e;
+            --accent-color: #e94560;
+            --text-color: #333;
+            --text-light: #666;
+            --bg-color: #fafafa;
+            --card-bg: #ffffff;
+            --border-color: #eee;
+            --highlight-bg: #fff9e6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.8;
+            font-size: 16px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            padding: 60px 40px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+        }
+
+        .header .meta {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .header .meta span {
+            margin: 0 15px;
+        }
+
+        /* Section */
+        .section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid var(--accent-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title .icon {
+            font-size: 1.2em;
+        }
+
+        /* Editor's Note */
+        .editors-note {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 25px;
+        }
+
+        .editors-note .section-title {
+            color: white;
+            border-bottom-color: rgba(255,255,255,0.3);
+        }
+
+        .editors-note p {
+            font-size: 1.05em;
+            line-height: 2;
+        }
+
+        /* Headlines */
+        .headline-card {
+            background: var(--highlight-bg);
+            border-left: 4px solid var(--accent-color);
+            padding: 20px 25px;
+            margin-bottom: 15px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .headline-card h3 {
+            color: var(--primary-color);
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        .headline-card p {
+            color: var(--text-light);
+            font-size: 0.95em;
+        }
+
+        .headline-card a {
+            color: var(--accent-color);
+            text-decoration: none;
+        }
+
+        /* Quick List */
+        .quick-list {
+            list-style: none;
+        }
+
+        .quick-list li {
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .quick-list li:last-child {
+            border-bottom: none;
+        }
+
+        .quick-list .num {
+            background: var(--accent-color);
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85em;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .quick-list .content {
+            flex: 1;
+        }
+
+        .quick-list a {
+            color: var(--accent-color);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        /* Intel Card */
+        .intel-card {
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            transition: box-shadow 0.3s;
+        }
+
+        .intel-card:hover {
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .intel-card .intel-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .intel-card .intel-num {
+            background: var(--primary-color);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .intel-card h3 {
+            font-size: 1.25em;
+            color: var(--primary-color);
+            line-height: 1.4;
+        }
+
+        .intel-card .intel-body {
+            color: var(--text-color);
+            margin-bottom: 20px;
+        }
+
+        .intel-card .intel-body p {
+            margin-bottom: 15px;
+        }
+
+        /* Key Info */
+        .key-info {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .key-info h4 {
+            font-size: 0.95em;
+            color: var(--text-light);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .key-info ul {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+        }
+
+        .key-info li {
+            font-size: 0.95em;
+        }
+
+        .key-info li strong {
+            color: var(--primary-color);
+        }
+
+        /* Sources */
+        .sources {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .sources h4 {
+            font-size: 0.85em;
+            color: var(--text-light);
+            margin-bottom: 8px;
+        }
+
+        .sources a {
+            display: inline-block;
+            color: var(--accent-color);
+            text-decoration: none;
+            font-size: 0.9em;
+            margin-right: 15px;
+            margin-bottom: 5px;
+        }
+
+        .sources a:hover {
+            text-decoration: underline;
+        }
+
+        /* Editor Analysis */
+        .analysis-section {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+        }
+
+        .analysis-block {
+            margin-bottom: 25px;
+        }
+
+        .analysis-block:last-child {
+            margin-bottom: 0;
+        }
+
+        .analysis-block h3 {
+            font-size: 1.15em;
+            color: var(--primary-color);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .analysis-block h3::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: var(--accent-color);
+            border-radius: 2px;
+        }
+
+        .analysis-block p {
+            color: var(--text-color);
+            margin-bottom: 12px;
+        }
+
+        /* Source Summary */
+        .source-category {
+            margin-bottom: 20px;
+        }
+
+        .source-category h4 {
+            font-size: 1em;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .source-category ul {
+            list-style: none;
+        }
+
+        .source-category li {
+            padding: 8px 0;
+        }
+
+        .source-category a {
+            color: var(--accent-color);
+            text-decoration: none;
+        }
+
+        .source-category a:hover {
+            text-decoration: underline;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-light);
+            font-size: 0.9em;
+        }
+
+        .footer .divider {
+            width: 60px;
+            height: 3px;
+            background: var(--accent-color);
+            margin: 0 auto 20px;
+            border-radius: 2px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            .header {
+                padding: 40px 25px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .section {
+                padding: 20px;
+            }
+
+            .key-info ul {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+            }
+
+            .header {
+                background: var(--primary-color) !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .section {
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>行业情报日报</h1>
+            <div class="meta">
+                <span>2026-01-04</span>
+                <span>|</span>
+                <span>共 10 条深度情报</span>
+            </div>
+        </header>
+
+        <!-- Editor's Note -->
+        <section class="editors-note">
+            <h2 class="section-title">
+                <span class="icon">✍️</span>
+                编者按
+            </h2>
+            <p>2025年末至2026年初的香水行业呈现出三大核心信号：<strong>经典IP系列化扩张</strong>成为主流策略（Alien、Very Sexy、The One等均推出新衍生品），<strong>高端品牌普遍强化情感叙事与地域文化联结</strong>（Dior的皮革美学、Fragonard的格拉斯致敬、By Kilian的京都樱花），以及<strong>年度榜单揭示的"积极乐观主义"创作趋势</strong>。最值得关注的是：大众与小众品牌在产品策略上的分化——前者通过flanker保持热度，后者以实验性调香和深度故事构建差异化壁垒。价格带分布从€23到$465，显示市场全谱系覆盖的竞争格局。</p>
+        </section>
+
+        <!-- Headlines -->
+        <section class="section">
+            <h2 class="section-title">
+                <span class="icon">📰</span>
+                今日头条
+            </h2>
+
+            <div class="headline-card">
+                <h3>高端品牌集中发力故事性调香</h3>
+                <p>迪奥首席调香师Francis Kurkdjian推出柔和皮革美学新作Cuir Saddle，By Kilian发布品牌首款琥珀木香型Her Majesty致敬京都樱花，均体现奢侈品香水从单纯嗅觉体验向情感共鸣与文化叙事的转型。→ 详见<a href="#intel-2">[情报2]</a><a href="#intel-6">[情报6]</a></p>
+            </div>
+
+            <div class="headline-card">
+                <h3>年度榜单揭示"战斗性乐观主义"创作趋势</h3>
+                <p>Persolaise与The Perfume Society分别发布2025年度榜单，共同指向调香师在不确定时代通过香气主动表达光明信念的创作方向，为2026年产品开发提供重要参考坐标。→ 详见<a href="#intel-9">[情报9]</a><a href="#intel-10">[情报10]</a></p>
+            </div>
+        </section>
+
+        <!-- Quick List -->
+        <section class="section">
+            <h2 class="section-title">
+                <span class="icon">📋</span>
+                情报速览
+            </h2>
+
+            <ol class="quick-list">
+                <li>
+                    <span class="num">1</span>
+                    <span class="content">缪勒推出Alien Pulp果香花香新品，延续IP系列化策略，价格$35-$159覆盖多层级 → <a href="#intel-1">详情</a></span>
+                </li>
+                <li>
+                    <span class="num">2</span>
+                    <span class="content">迪奥La Collection Privée新作Cuir Saddle由Francis Kurkdjian操刀，重新定义柔和皮革美学 → <a href="#intel-2">详情</a></span>
+                </li>
+                <li>
+                    <span class="num">3</span>
+                    <span class="content">维多利亚的秘密发布Very Sexy两款衍生香氛，差异化定位扩大消费者选择 → <a href="#intel-3">详情</a></span>
+                </li>
+                <li>
+                    <span class="num">4</span>
+                    <span class="content">Gucci炼金师花园系列推出两款新品，融合现代萃取技术与古典调香艺术 → <a href="#intel-4">详情</a></span>
+                </li>
+                <li>
+                    <span class="num">5</span>
+                    <span class="content">Zoologist新作Olm正式发行，独特矿物水生香调体现实验性小众香水趋势 → <a href="#intel-5">详情</a></span>
+                </li>
+                <li>
+                    <span class="num">6</span>
+                    <span class="content">By Kilian推出品牌首款琥珀木香型Her Majesty，融合京都樱花灵感与现代调香 → <a href="#intel-6">详情</a></span>
+                </li>
+                <li>
+                    <span class="num">7</span>
+                    <span class="content">杜嘉班纳推出The One Intense，纪念经典系列20周年并强化持久性 → <a href="#intel-7">详情</a></span>
+                </li>
+                <li>
+                    <span class="num">8</span>
+                    <span class="content">法国百年品牌Fragonard发布百周年纪念香水，深度挖掘格拉斯花卉文化 → <a href="#intel-8">详情</a></span>
+                </li>
+                <li>
+                    <span class="num">9</span>
+                    <span class="content">The Perfume Society发布2025年度12款必穿香水，体现从甜腻向精致内核的转变 → <a href="#intel-9">详情</a></span>
+                </li>
+                <li>
+                    <span class="num">10</span>
+                    <span class="content">Persolaise年度十大榜单强调"好战的乐观主义"，反映香水创作的积极表达趋势 → <a href="#intel-10">详情</a></span>
+                </li>
+            </ol>
+        </section>
+
+        <!-- Intel Details -->
+        <section class="section">
+            <h2 class="section-title">
+                <span class="icon">📊</span>
+                情报详情
+            </h2>
+
+            <!-- Intel 1 -->
+            <article class="intel-card" id="intel-1">
+                <div class="intel-header">
+                    <span class="intel-num">情报 1</span>
+                    <h3>缪勒发布Alien Pulp新款香水，延续人气IP的果香花香路线</h3>
+                </div>
+                <div class="intel-body">
+                    <p>缪勒（Thierry Mugler）推出Alien系列的最新衍生作品Alien Pulp，这是继2025年Alien Extraintense和2024年Alien Hypersense之后的第三款flanker产品。该香水定位为果香花香型，采用树莓果香结合奶油感茉莉花精油和蓬松麝香的组合，强调"超女性"和"果肉感的上瘾性"特质。</p>
+                    <p>产品由享誉盛名的调香师Dominique Ropion打造，提供多元化规格：10ml($35)、30ml($70)、60ml($119)、90ml($159)的标准装，以及100ml的补充装($120)，目前已通过美国零售商Ulta全线上市。这一定价策略体现了缪勒品牌的高端定位，同时通过多规格组合覆盖不同消费层级。</p>
+                </div>
+                <div class="key-info">
+                    <h4>关键信息</h4>
+                    <ul>
+                        <li><strong>品牌：</strong>缪勒（Thierry Mugler）</li>
+                        <li><strong>调香师：</strong>Dominique Ropion</li>
+                        <li><strong>香型：</strong>果香花香型</li>
+                        <li><strong>价格：</strong>$35-$159</li>
+                        <li><strong>发布时间：</strong>2025年12月</li>
+                        <li><strong>销售渠道：</strong>Ulta美妆零售商</li>
+                    </ul>
+                </div>
+                <div class="sources">
+                    <h4>参考来源</h4>
+                    <a href="https://nstperfume.com/2025/12/30/mugler-alien-pulp-new-perfume/" target="_blank">Now Smell This</a>
+                </div>
+            </article>
+
+            <!-- Intel 2 -->
+            <article class="intel-card" id="intel-2">
+                <div class="intel-header">
+                    <span class="intel-num">情报 2</span>
+                    <h3>迪奥推出La Collection Privée系列新作Cuir Saddle，由Francis Kurkdjian重新诠释柔和皮革美学</h3>
+                </div>
+                <div class="intel-body">
+                    <p>Christian Dior在La Collection Privée系列中推出新香水Cuir Saddle，由首席香水创意总监Francis Kurkdjian创作。该香氛以迪奥标志性Saddle包包为灵感，打破传统皮革香的刻板印象，采用柔和感性的皮革调性，融合白花和浅木质调，呈现温暖亲肤的有机皮革质感，而非传统皮革香中常见的烟熏、生冷感。</p>
+                    <p>设计理念为"第二层肌肤"——如同Saddle包与身体的贴合感，这款香水以轻盈、舒适的方式融入肌肤，构建亲密而感性的嗅觉体验。Kurkdjian本人表示灵感源自皮革触感与肌肤融为一体的感受。产品分为50ml、100ml、200ml三种规格，价格分别为$220、$330-$380、$465。</p>
+                </div>
+                <div class="key-info">
+                    <h4>关键信息</h4>
+                    <ul>
+                        <li><strong>品牌：</strong>Christian Dior</li>
+                        <li><strong>调香师：</strong>Francis Kurkdjian</li>
+                        <li><strong>系列：</strong>La Collection Privée</li>
+                        <li><strong>香型：</strong>白花×浅木质皮革调</li>
+                        <li><strong>价格：</strong>$220-$465</li>
+                        <li><strong>发布时间：</strong>2025年12月30日</li>
+                    </ul>
+                </div>
+                <div class="sources">
+                    <h4>参考来源</h4>
+                    <a href="https://nstperfume.com/2025/12/30/christian-dior-cuir-saddle-new-fragrance/" target="_blank">Now Smell This</a>
+                    <a href="https://www.dior.com/" target="_blank">Dior官网</a>
+                </div>
+            </article>
+
+            <!-- Intel 3 -->
+            <article class="intel-card" id="intel-3">
+                <div class="intel-header">
+                    <span class="intel-num">情报 3</span>
+                    <h3>维多利亚的秘密发布Very Sexy香水两款新衍生香氛</h3>
+                </div>
+                <div class="intel-body">
+                    <p>维多利亚的秘密（Victoria's Secret）在2025年底宣布推出经典香水系列Very Sexy的两款新衍生作品：Very Sexy Blush和Very Sexy Euphoric。这两款新香水是对2002年原版Very Sexy的创意延伸。</p>
+                    <p>Very Sexy Blush定位为花木琥珀香（Floral Amber），采用木槿、忍冬和白雪松的组合，旨在传达柔和、精致的浪漫气质。Very Sexy Euphoric则为果花香调（Fruity Floral），以活力十足的荔枝和樱花为核心，配以沙棘色调和奶油般的东加豆，展现日暮至夜间的感官转变。</p>
+                </div>
+                <div class="key-info">
+                    <h4>关键信息</h4>
+                    <ul>
+                        <li><strong>品牌：</strong>Victoria's Secret</li>
+                        <li><strong>产品：</strong>Very Sexy Blush、Euphoric</li>
+                        <li><strong>香型：</strong>花木琥珀 & 果花香</li>
+                        <li><strong>规格：</strong>50ml EDP</li>
+                        <li><strong>发布时间：</strong>2026年推出</li>
+                    </ul>
+                </div>
+                <div class="sources">
+                    <h4>参考来源</h4>
+                    <a href="https://nstperfume.com/2025/12/31/victorias-secret-very-sexy-blush-very-sexy-euphoric-new-fragrances/" target="_blank">Now Smell This</a>
+                    <a href="https://www.victoriassecret.com/" target="_blank">Victoria's Secret官网</a>
+                </div>
+            </article>
+
+            <!-- Intel 4 -->
+            <article class="intel-card" id="intel-4">
+                <div class="intel-header">
+                    <span class="intel-num">情报 4</span>
+                    <h3>Gucci发布炼金师花园系列两款新香水，融合现代提取技术与古典调香艺术</h3>
+                </div>
+                <div class="intel-body">
+                    <p>古驰（Gucci）正式推出《炼金师花园》（The Alchemist's Garden）系列的两款新品香水。首款<strong>Lignum Idealis</strong>（理想之木）由调香师Alexis Grugeon创作，采用现代顶空萃取技术捕捉巨杉的木质精油，融合黑胡椒、杜松子、梦木、乳香、雪松和岩兰草等成分，呈现辛辣木质风格。</p>
+                    <p>第二款<strong>Ylang Ambrato</strong>（依兰琥珀）由调香师Jean-Christophe Hérault设计，采用创新的浸泡融合工艺将依兰心油精和贵妃豆绝对值结合，创造独特的琥珀和弦。</p>
+                </div>
+                <div class="key-info">
+                    <h4>关键信息</h4>
+                    <ul>
+                        <li><strong>品牌：</strong>Gucci</li>
+                        <li><strong>系列：</strong>The Alchemist's Garden</li>
+                        <li><strong>调香师：</strong>Alexis Grugeon、J-C Hérault</li>
+                        <li><strong>价格：</strong>$280-$415</li>
+                        <li><strong>发布时间：</strong>2026年1月1日</li>
+                    </ul>
+                </div>
+                <div class="sources">
+                    <h4>参考来源</h4>
+                    <a href="https://nstperfume.com/2026/01/01/gucci-lignum-idealis-ylang-ambrato-new-fragrances/" target="_blank">Now Smell This</a>
+                    <a href="https://www.gucci.com/" target="_blank">Gucci官网</a>
+                </div>
+            </article>
+
+            <!-- Intel 5 -->
+            <article class="intel-card" id="intel-5">
+                <div class="intel-header">
+                    <span class="intel-num">情报 5</span>
+                    <h3>独立香水品牌Zoologist推出新作Olm，独特矿物水生香调首度正式发行</h3>
+                </div>
+                <div class="intel-body">
+                    <p>加拿大独立香水品牌Zoologist正式推出新品Olm，一款无性别水生矿物香氛。该产品灵感源自盲鱼（Olm，洞穴蝾螈），以地下溶洞生态为设计主题。Olm的构思结合了石灰岩溶洞、地下河流、矿物质等元素，旨在营造一种感官体验——品牌文案强调"非视觉，而是感受"。</p>
+                    <p>值得注意的是，Olm早在2025年初期就以小批量形式进行了预发售并迅速售罄，本次为正式全球发行。</p>
+                </div>
+                <div class="key-info">
+                    <h4>关键信息</h4>
+                    <ul>
+                        <li><strong>品牌：</strong>Zoologist（加拿大）</li>
+                        <li><strong>调香师：</strong>Spyros Drosopoulos</li>
+                        <li><strong>类型：</strong>无性别水生矿物香氛</li>
+                        <li><strong>价格：</strong>$54-$200</li>
+                        <li><strong>发布时间：</strong>2026年1月1日</li>
+                    </ul>
+                </div>
+                <div class="sources">
+                    <h4>参考来源</h4>
+                    <a href="https://nstperfume.com/2026/01/01/zoologist-olm-new-fragrance/" target="_blank">Now Smell This</a>
+                </div>
+            </article>
+
+            <!-- Intel 6 -->
+            <article class="intel-card" id="intel-6">
+                <div class="intel-header">
+                    <span class="intel-num">情报 6</span>
+                    <h3>By Kilian推出首款琥珀木香型香水Her Majesty，灵感源自京都樱花绽放</h3>
+                </div>
+                <div class="intel-body">
+                    <p>高端小众香水品牌By Kilian于2026年1月发布了品牌历史上首款琥珀木香型（Chypre）香水——Her Majesty。该香水被纳入Narcotic Flowers系列，灵感来自创意总监Kilian Hennessy在京都樱花盛开时期的漫步经历。</p>
+                    <p>香水前调绽放果香与朗姆酒的热烈，中调展现大马士革玫瑰与柔软桃子的温柔，添加琥珀籽花的温暖感官体验。后调由纸莎草与雪松营造优雅的木质线条。</p>
+                </div>
+                <div class="key-info">
+                    <h4>关键信息</h4>
+                    <ul>
+                        <li><strong>品牌：</strong>By Kilian</li>
+                        <li><strong>调香师：</strong>Caroline Dumur</li>
+                        <li><strong>香型：</strong>琥珀木香型（Chypre）</li>
+                        <li><strong>价格：</strong>约$400+</li>
+                        <li><strong>发布日期：</strong>2026年1月15日</li>
+                    </ul>
+                </div>
+                <div class="sources">
+                    <h4>参考来源</h4>
+                    <a href="https://nstperfume.com/2026/01/02/by-kilian-her-majesty-new-fragrance/" target="_blank">Now Smell This</a>
+                    <a href="https://www.perfumestars.com/kilian-paris-her-majesty-eau-de-parfum-2026/" target="_blank">PerfumeStars</a>
+                </div>
+            </article>
+
+            <!-- Intel 7 -->
+            <article class="intel-card" id="intel-7">
+                <div class="intel-header">
+                    <span class="intel-num">情报 7</span>
+                    <h3>杜嘉班纳发布The One Intense新香水，纪念经典香氛20周年</h3>
+                </div>
+                <div class="intel-body">
+                    <p>杜嘉班纳（Dolce & Gabbana）正式推出《The One Intense》香水，作为其于2006年推出的经典女士香水《The One》的全新衍生款，为品牌标志性香氛系列的20周年纪念增添新作。</p>
+                    <p>《The One Intense》定位为琥珀花香香氛，融合了含有磁性的茉莉花与温暖香草的组合，营造出精致持久的香气印象。该香水由著名调香师昆汀·比希（Quentin Bisch）精心调配。</p>
+                </div>
+                <div class="key-info">
+                    <h4>关键信息</h4>
+                    <ul>
+                        <li><strong>品牌：</strong>Dolce & Gabbana</li>
+                        <li><strong>调香师：</strong>Quentin Bisch</li>
+                        <li><strong>价格：</strong>$153-$177</li>
+                        <li><strong>发售渠道：</strong>Macy's、Nocibe</li>
+                        <li><strong>发布时间：</strong>2026年1月</li>
+                    </ul>
+                </div>
+                <div class="sources">
+                    <h4>参考来源</h4>
+                    <a href="https://nstperfume.com/2026/01/02/dolce-gabbana-the-one-intense-new-fragrances/" target="_blank">Now Smell This</a>
+                </div>
+            </article>
+
+            <!-- Intel 8 -->
+            <article class="intel-card" id="intel-8">
+                <div class="intel-header">
+                    <span class="intel-num">情报 8</span>
+                    <h3>法国百年香水品牌Fragonard推出百周年纪念香水L'Air de Grasse</h3>
+                </div>
+                <div class="intel-body">
+                    <p>Fragonard推出新香水L'Air de Grasse，作为品牌百年庆典的主打作品。这款香水致敬品牌故乡格拉斯——世界香水花卉之都。香水融合了代表格拉斯花卉遗产的多种成分：含羞草、玫瑰、橙花、管状花和茉莉等花卉成分。</p>
+                    <p>产品形态丰富，包括50ml淡香水（€23）以及配套的沐浴、身体护理和家居香氛产品线。香水由来自格拉斯的调香师卡琳·杜布勒伊（Karine Dubreuil）创作。</p>
+                </div>
+                <div class="key-info">
+                    <h4>关键信息</h4>
+                    <ul>
+                        <li><strong>品牌：</strong>Fragonard</li>
+                        <li><strong>调香师：</strong>Karine Dubreuil</li>
+                        <li><strong>容量：</strong>50ml</li>
+                        <li><strong>价格：</strong>€23</li>
+                        <li><strong>发布时间：</strong>2026年1月</li>
+                    </ul>
+                </div>
+                <div class="sources">
+                    <h4>参考来源</h4>
+                    <a href="https://nstperfume.com/2026/01/02/fragonard-lair-de-grasse-new-fragrance/" target="_blank">Now Smell This</a>
+                    <a href="https://www.fragonard.com/" target="_blank">Fragonard官网</a>
+                </div>
+            </article>
+
+            <!-- Intel 9 -->
+            <article class="intel-card" id="intel-9">
+                <div class="intel-header">
+                    <span class="intel-num">情报 9</span>
+                    <h3>《香水社会》发布2025年度必穿香水榜单，12款新品涵盖浆果、花卉、绿植与琥珀系列</h3>
+                </div>
+                <div class="intel-body">
+                    <p>权威香水媒体《香水社会》（The Perfume Society）推出年度香水总结，精选12款2025年度佳作，涵盖多元香调。入选产品包括：Creed Fragaria（£265）、Boadicea the Victorious Opal、Molton Brown Bluebell & Wild Strawberry、Marc-Antoine Barrois Aldebaran等。</p>
+                    <p>这些新品均体现了"讲述故事"的调香理念，强调重穿性与个人适配性。榜单反映出当前香水市场从"甜腻感"向"精致内核"转变的趋势。</p>
+                </div>
+                <div class="key-info">
+                    <h4>关键信息</h4>
+                    <ul>
+                        <li><strong>评选机构：</strong>The Perfume Society</li>
+                        <li><strong>评论官：</strong>Suzy Nightingale</li>
+                        <li><strong>价格范围：</strong>£40~£265</li>
+                        <li><strong>发布时间：</strong>2025年12月31日</li>
+                    </ul>
+                </div>
+                <div class="sources">
+                    <h4>参考来源</h4>
+                    <a href="https://perfumesociety.org/the-year-in-perfume-2025s-scents-we-wont-stop-wearing/" target="_blank">The Perfume Society</a>
+                </div>
+            </article>
+
+            <!-- Intel 10 -->
+            <article class="intel-card" id="intel-10">
+                <div class="intel-header">
+                    <span class="intel-num">情报 10</span>
+                    <h3>Persolaise发布2025年度十大香水榜单，强调"好战的乐观主义"主题</h3>
+                </div>
+                <div class="intel-body">
+                    <p>Persolaise（达里乌什·阿拉维，四次茉莉花奖得主）于2025年12月28日发布年度十大香水榜单。这份权威榜单的最大特点是所有入选香水都体现了一种"好战的乐观主义"（Battle-ready Optimism）精神——即主动对抗黑暗、用光明积极推开阴影的态度。</p>
+                    <p>阿拉维在导言中阐述了核心理念：他认为在世界局势动荡的时代，人们对美的创造的需求变得更加迫切，香水作为自我表达和创意象征，反映了调香师对未来的积极态度。</p>
+                </div>
+                <div class="key-info">
+                    <h4>关键信息</h4>
+                    <ul>
+                        <li><strong>评选机构：</strong>Persolaise</li>
+                        <li><strong>评论者：</strong>Dariush Alavi</li>
+                        <li><strong>发布时间：</strong>2025年12月28日</li>
+                        <li><strong>主题：</strong>战斗性的乐观主义</li>
+                    </ul>
+                </div>
+                <div class="sources">
+                    <h4>参考来源</h4>
+                    <a href="https://persolaise.com/2025/12/the-top-10-best-perfumes-of-2025.html" target="_blank">Persolaise</a>
+                    <a href="https://open.substack.com/pub/dariushalavi/p/battle-ready-optimism-the-top-10" target="_blank">Substack完整版</a>
+                    <a href="https://youtube.com/live/7EmlhPlBe7Q?feature=share" target="_blank">YouTube视频</a>
+                </div>
+            </article>
+        </section>
+
+        <!-- Editor Analysis -->
+        <section class="section analysis-section">
+            <h2 class="section-title">
+                <span class="icon">🔮</span>
+                编辑观察
+            </h2>
+
+            <div class="analysis-block">
+                <h3>趋势信号</h3>
+                <p><strong>1. 经典IP系列化扩张成为主流策略</strong></p>
+                <p>本期情报中，至少4个品牌（缪勒Alien、维密Very Sexy、杜嘉班纳The One、Gucci炼金师花园）采用flanker/衍生品策略维持核心IP活力。这一现象反映了品牌对"安全创新"的偏好——通过在已验证的成功配方基础上进行微调，既降低市场风险又满足消费者对新鲜感的需求。</p>
+
+                <p><strong>2. 情感叙事与地域文化联结成为高端品牌核心竞争力</strong></p>
+                <p>迪奥Cuir Saddle（Saddle包的第二层肌肤）、By Kilian Her Majesty（京都樱花漫步）、Fragonard L'Air de Grasse（格拉斯花卉遗产）均将产品与具体的文化符号、地理位置或情感记忆深度绑定。</p>
+
+                <p><strong>3. 价格带全谱系覆盖，但高端市场竞争加剧</strong></p>
+                <p>本期产品价格从€23（Fragonard）到$465（Dior 200ml），显示市场对不同消费层级的全面覆盖。$200以上的高端产品均强调调香师签名、创新技术或文化深度。</p>
+            </div>
+
+            <div class="analysis-block">
+                <h3>关联分析</h3>
+                <p><strong>大众品牌vs小众品牌的分化策略</strong></p>
+                <p>对比缪勒/维密（大众品牌）与Zoologist/By Kilian（小众品牌）的产品策略，呈现明显分化：大众品牌依赖成熟IP，通过flanker保持货架存在感；小众品牌强调实验性、调香师署名、故事深度，采用预售+限量策略制造稀缺性。</p>
+
+                <p><strong>年度榜单揭示的创作哲学转向</strong></p>
+                <p>Persolaise的"好战的乐观主义"与The Perfume Society强调的"克服黑暗"主题高度一致。两大权威媒体不约而同指向同一趋势：2025年优秀香水作品不再满足于提供"逃避现实的美好"，而是通过香气主动表达积极信念。</p>
+            </div>
+
+            <div class="analysis-block">
+                <h3>值得关注</h3>
+                <p><strong>1. Francis Kurkdjian在Dior的调香方向</strong> — 其"柔和皮革"理念打破了传统leather fragrance的刻板印象，建议持续跟踪后续作品。</p>
+                <p><strong>2. 独立/小众品牌的预售策略成效</strong> — Zoologist Olm的预售快速售罄案例，验证了"限量预售"在小众香水市场的有效性。</p>
+                <p><strong>3. 可持续技术在高端香水的应用</strong> — Gucci强调的"现代顶空萃取技术"与Dior对"有机皮革质感"的追求，均指向可持续性与技术创新的结合。</p>
+            </div>
+        </section>
+
+        <!-- Source Summary -->
+        <section class="section">
+            <h2 class="section-title">
+                <span class="icon">📎</span>
+                参考来源汇总
+            </h2>
+
+            <div class="source-category">
+                <h4>产品发布</h4>
+                <ul>
+                    <li><a href="https://nstperfume.com/2025/12/30/mugler-alien-pulp-new-perfume/" target="_blank">Now Smell This - Mugler Alien Pulp</a></li>
+                    <li><a href="https://nstperfume.com/2025/12/30/christian-dior-cuir-saddle-new-fragrance/" target="_blank">Now Smell This - Dior Cuir Saddle</a></li>
+                    <li><a href="https://nstperfume.com/2025/12/31/victorias-secret-very-sexy-blush-very-sexy-euphoric-new-fragrances/" target="_blank">Now Smell This - Victoria's Secret Very Sexy</a></li>
+                    <li><a href="https://nstperfume.com/2026/01/01/gucci-lignum-idealis-ylang-ambrato-new-fragrances/" target="_blank">Now Smell This - Gucci The Alchemist's Garden</a></li>
+                    <li><a href="https://nstperfume.com/2026/01/01/zoologist-olm-new-fragrance/" target="_blank">Now Smell This - Zoologist Olm</a></li>
+                    <li><a href="https://nstperfume.com/2026/01/02/by-kilian-her-majesty-new-fragrance/" target="_blank">Now Smell This - By Kilian Her Majesty</a></li>
+                    <li><a href="https://nstperfume.com/2026/01/02/dolce-gabbana-the-one-intense-new-fragrances/" target="_blank">Now Smell This - D&G The One Intense</a></li>
+                    <li><a href="https://nstperfume.com/2026/01/02/fragonard-lair-de-grasse-new-fragrance/" target="_blank">Now Smell This - Fragonard L'Air de Grasse</a></li>
+                </ul>
+            </div>
+
+            <div class="source-category">
+                <h4>官方资源</h4>
+                <ul>
+                    <li><a href="https://www.dior.com/" target="_blank">Dior官网</a></li>
+                    <li><a href="https://www.victoriassecret.com/" target="_blank">Victoria's Secret官网</a></li>
+                    <li><a href="https://www.gucci.com/" target="_blank">Gucci官网</a></li>
+                    <li><a href="https://www.fragonard.com/" target="_blank">Fragonard官网</a></li>
+                </ul>
+            </div>
+
+            <div class="source-category">
+                <h4>年度榜单</h4>
+                <ul>
+                    <li><a href="https://perfumesociety.org/the-year-in-perfume-2025s-scents-we-wont-stop-wearing/" target="_blank">The Perfume Society - 2025年度榜单</a></li>
+                    <li><a href="https://persolaise.com/2025/12/the-top-10-best-perfumes-of-2025.html" target="_blank">Persolaise - 2025年度十大</a></li>
+                    <li><a href="https://open.substack.com/pub/dariushalavi/p/battle-ready-optimism-the-top-10" target="_blank">Persolaise Substack完整版</a></li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="divider"></div>
+            <p>本日报由 AI 香水情报编辑自动生成</p>
+            <p>2026-01-04</p>
+        </footer>
+    </div>
+</body>
+</html>
